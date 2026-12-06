@@ -40,7 +40,7 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       # Install Python and uv for the Python tools before setup-java selects the matrix JDK.
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: python uv
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -51,7 +51,7 @@ jobs:
       - uses: ./.github/actions/maven
         with:
           save: ${{ github.ref == 'refs/heads/main' && matrix.runtime == 'floor' && matrix.java == '21' && matrix.protobuf == '4' }}
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: just
       - name: Verify the library and native probes
@@ -174,7 +174,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: python uv
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -182,7 +182,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: ./.github/actions/maven
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: just
       - name: Run the Protobuf 4 jar on the 2.x ceiling and Protobuf 3 without recompiling it
@@ -203,7 +203,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: python uv
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -211,7 +211,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: ./.github/actions/maven
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: just
       # Pull requests have no signing key, so this rehearsal skips signing (ADR-0006).
@@ -239,7 +239,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: ./.github/actions/maven
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: just
       - name: Capture the development bundle once
@@ -301,7 +301,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: python uv
       # The release builds on JDK 21, so the compared candidate is built on JDK 21 too.
@@ -310,7 +310,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: ./.github/actions/maven
-      - uses: taiki-e/install-action@893d6ee8d714b6c7dfe2bcd94e5759e9a7958a7e # v2.90.10
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: just
       # The bundles that a published release's artifacts wrote; later releases must restore their state.
