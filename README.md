@@ -27,9 +27,9 @@ The matrix covers the production serializer, type information, registration, nat
 
 | Flink runtime | Tested patch | Java | Release version |
 |---|---|---|---|
-| 2.2 | 2.2.1 (compile floor) | 17, 21 | `X.Y.Z` |
-| 2.3 | 2.3.0 (runtime ceiling) | 17, 21 | The same `X.Y.Z` jar |
-| 1.20 LTS | 1.20.5 | 17 | `X.Y.Z-1.20`, compiled for 1.20 |
+| 2.2 | 2.2.2 (compile floor) | 17, 21 | `X.Y.Z` |
+| 2.3 | 2.3.1 (runtime ceiling) | 17, 21 | The same `X.Y.Z` jar |
+| 1.20 LTS | 1.20.6 | 17 | `X.Y.Z-1.20`, compiled for 1.20 |
 
 Both version lines use `io.github.flink-gcp:flink-datastream-protobuf`, and Maven orders each release's `X.Y.Z-1.20` after its `X.Y.Z`; stay on the line that matches your Flink runtime, as the [compatibility guide](https://flink-gcp.github.io/flink-datastream-protobuf/docs/compatibility/#artifact-lines-and-version-order) describes for Dependabot and Renovate.
 There is no binary compatibility promise between Flink 1.x and 2.x or support for Java 11.

@@ -237,15 +237,15 @@ def test_review_must_explain_exactly_the_current_findings(work):
     write(work / release.REVIEW, json.dumps(dict(record, reviewed_matches=record["reviewed_matches"][1:])))
     assert_rejected(work, "does not match the current files")
     reviewed(work)
-    write(work / "verification" / "read-flink2-pb3-2.2.1-jdk17" / "runtime.log", "password=hunter22")
+    write(work / "verification" / "read-flink2-pb3-2.2.2-jdk17" / "runtime.log", "password=hunter22")
     assert_rejected(work, "does not match the current files")
     # A reviewed finding whose bytes change keeps its path and rule but not its identity.
-    write(work / "verification" / "read-flink2-pb3-2.2.1-jdk17" / "runtime.log", "password=synthetic")
+    write(work / "verification" / "read-flink2-pb3-2.2.2-jdk17" / "runtime.log", "password=synthetic")
     reviewed(work)
-    write(work / "verification" / "read-flink2-pb3-2.2.1-jdk17" / "runtime.log",
+    write(work / "verification" / "read-flink2-pb3-2.2.2-jdk17" / "runtime.log",
           "password=synthetic\npassword=hunter22")
     assert_rejected(work, "does not match the current files")
-    (work / "verification" / "read-flink2-pb3-2.2.1-jdk17" / "runtime.log").unlink()
+    (work / "verification" / "read-flink2-pb3-2.2.2-jdk17" / "runtime.log").unlink()
     reviewed(work)
     write(work / "README.md", "# %s\n\nCommit %s, tag object %s.\ntoken=hunter22\n" % (TAG, REVISION, TAG_OBJECT))
     assert_rejected(work, "README.md or a disposition matches a credential rule")
@@ -269,17 +269,17 @@ def test_review_dispositions_must_not_match_a_credential_rule(work, disposition)
     ("java.version", "17.0.20+8"), ("status", "failed"), ("flink.version", "2.2.1"),
 ], ids=["library.sha256", "consumer.sha256", "case.count", "java.version", "status", "flink.version"])
 def test_readers_must_cover_every_claimed_combination_with_the_retained_jars(work, key, value):
-    reader_outputs(work, {"read-flink2-pb4-2.3.0-jdk21": {key: value}})
+    reader_outputs(work, {"read-flink2-pb4-2.3.1-jdk21": {key: value}})
     reviewed(work)
-    assert_rejected(work, "Reader result does not match its retained bundle: read-flink2-pb4-2.3.0-jdk21")
+    assert_rejected(work, "Reader result does not match its retained bundle: read-flink2-pb4-2.3.1-jdk21")
 
 
 def test_readers_must_all_pass_from_the_tagged_capture_checkout(work):
     record = reader_outputs(work)
-    record["outcomes"] = [o for o in record["outcomes"] if o["name"] != "read-flink2-pb3-2.3.0-jdk17"]
+    record["outcomes"] = [o for o in record["outcomes"] if o["name"] != "read-flink2-pb3-2.3.1-jdk17"]
     write(work / "verification" / "readers.json", json.dumps(record))
     reviewed(work)
-    assert_rejected(work, "Missing or failed reader: read-flink2-pb3-2.3.0-jdk17")
+    assert_rejected(work, "Missing or failed reader: read-flink2-pb3-2.3.1-jdk17")
     reader_outputs(work, head="c" * 40)
     reviewed(work)
     assert_rejected(work, "build output of the tagged capture checkout")
@@ -752,8 +752,8 @@ def test_read_runs_every_claimed_combination_and_both_controls(work, tmp_path, m
     release.read(work, checkout, "java17", "java21")
     assert len(commands) == 12
     assert {Path(c[-1]).name for c in commands if c[0] == "java21"} == {
-        "read-flink2-pb3-2.2.1-jdk21", "read-flink2-pb3-2.3.0-jdk21", "read-flink2-pb4-2.2.1-jdk21",
-        "read-flink2-pb4-2.3.0-jdk21", "negative-lts-jdk21"}
+        "read-flink2-pb3-2.2.2-jdk21", "read-flink2-pb3-2.3.1-jdk21", "read-flink2-pb4-2.2.2-jdk21",
+        "read-flink2-pb4-2.3.1-jdk21", "negative-lts-jdk21"}
     assert json.loads((work / "verification" / "readers.json").read_text())["capture_checkout"]["head"] == head
     (checkout / "target").mkdir()
     shutil.rmtree(work / "verification")
@@ -765,7 +765,7 @@ def test_read_runs_every_claimed_combination_and_both_controls(work, tmp_path, m
 @pytest.mark.parametrize(("mode", "message"), [
     ("control-passes", "negative-unsupported-flink"),
     ("control-creates-output", "negative-unsupported-flink"),
-    ("reader-fails", "Failed reader: read-flink1-pb4-1.20.5-jdk17"),
+    ("reader-fails", "Failed reader: read-flink1-pb4-1.20.6-jdk17"),
 ], ids=["control-passes", "control-creates-output", "reader-fails"])
 def test_read_rejects_controls_that_pass_or_create_output_and_failed_readers(work, tmp_path, monkeypatch, mode,
                                                                              message):
@@ -781,7 +781,7 @@ def test_read_rejects_controls_that_pass_or_create_output_and_failed_readers(wor
                 Path(command[-1]).mkdir()
             return 0 if mode == "control-passes" else 1
         Path(command[-1]).mkdir()
-        return 1 if mode == "reader-fails" and name == "read-flink1-pb4-1.20.5-jdk17" else 0
+        return 1 if mode == "reader-fails" and name == "read-flink1-pb4-1.20.6-jdk17" else 0
 
     monkeypatch.setattr(release, "run", run)
     with pytest.raises(release.Rejected) as raised:

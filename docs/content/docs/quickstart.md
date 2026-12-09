@@ -33,11 +33,11 @@ Run these commands from its root:
 mise trust
 mise install
 example_repo="$(mktemp -d /tmp/protobuf-example-maven.XXXXXX)"
-mise x -- just examples-verify 2.2.1 4 "$example_repo"
+mise x -- just examples-verify 2.2.2 4 "$example_repo"
 ```
 
 Keep `example_repo` set for the following commands in the same shell.
-The recipe builds the Flink 2.x library with Protobuf 4 at its 2.2.1 compile floor, installs it locally, and compiles and tests the independent application against that jar.
+The recipe builds the Flink 2.x library with Protobuf 4 at its 2.2.2 compile floor, installs it locally, and compiles and tests the independent application against that jar.
 It also packages the application, launches all four entrypoints using the packaged classes, and checks the Maven launch commands below.
 It needs neither a running Flink cluster nor Docker.
 Initial dependency downloads require network access.
@@ -133,7 +133,7 @@ See [DynamicMessage values]({{< relref "docs/dynamic-messages" >}}) for the desc
 The verified application jar is `examples/datastream/target/example-job.jar`.
 It contains the example classes, generated Event, the Event descriptor set `event.pb`, library, and unrelocated Protobuf runtime.
 It excludes Flink classes, which the matching Flink distribution supplies.
-Submit the explicit example to a running Flink 2.2.1 cluster with:
+Submit the explicit example to a running Flink 2.2.2 cluster with:
 
 ```sh
 "$FLINK_HOME/bin/flink" run examples/datastream/target/example-job.jar
@@ -148,17 +148,17 @@ The tests launch the packaged entrypoints locally with Flink dependencies; they 
 
 | Flink | JDK | Matching protoc and protobuf-java |
 |---|---|---|
-| 2.2.1 and 2.3.0 | 17, 21 | 4.36.2 or 3.25.9 |
-| 1.20.5 | 17 | 4.36.2 or 3.25.9 |
+| 2.2.2 and 2.3.1 | 17, 21 | 4.36.2 or 3.25.9 |
+| 1.20.6 | 17 | 4.36.2 or 3.25.9 |
 
 The library verifies Flink 1.20 on JDK 17 only; `mise x java@temurin-17` selects it in place of the default JDK 21.
 For example, use a new repository to verify Flink 1.20 with Protobuf 3:
 
 ```sh
 lts_repo="$(mktemp -d /tmp/protobuf-example-lts.XXXXXX)"
-mise x java@temurin-17 just -- just examples-verify 1.20.5 3 "$lts_repo"
+mise x java@temurin-17 just -- just examples-verify 1.20.6 3 "$lts_repo"
 mise x java@temurin-17 -- ./mvnw -ntp -f examples/datastream/pom.xml \
-  "-Dmaven.repo.local=$lts_repo" -Dflink.version=1.20.5 \
+  "-Dmaven.repo.local=$lts_repo" -Dflink.version=1.20.6 \
   -Dprotobuf.version=3.25.9 exec:exec@explicit
 ```
 
@@ -174,8 +174,8 @@ The application resolves the library by its Maven coordinates, so it runs agains
 Pass the published version of the runtime's artifact line as the recipe's fourth argument, with a new Maven repository:
 
 ```sh
-mise x -- just examples-verify 2.2.1 4 "$(mktemp -d /tmp/protobuf-example-maven.XXXXXX)" 1.1.0
-mise x java@temurin-17 just -- just examples-verify 1.20.5 3 "$(mktemp -d /tmp/protobuf-example-maven.XXXXXX)" 1.1.0-1.20
+mise x -- just examples-verify 2.2.2 4 "$(mktemp -d /tmp/protobuf-example-maven.XXXXXX)" 1.1.0
+mise x java@temurin-17 just -- just examples-verify 1.20.6 3 "$(mktemp -d /tmp/protobuf-example-maven.XXXXXX)" 1.1.0-1.20
 ```
 
 The recipe then builds and installs no library: the application resolves the published jar from Maven Central, the recipe compares the jar and its POM with Central's checksums, and runs the same tests and launch goals.

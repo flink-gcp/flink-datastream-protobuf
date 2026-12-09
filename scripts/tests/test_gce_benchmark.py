@@ -28,7 +28,7 @@ tool = load_script("gce-benchmark.py")
 SOURCE = "a" * 40
 BASE = "b" * 40
 SUITE = 'throw new IllegalArgumentException("Usage: BenchmarkSuite <check|smoke|run> <dir>");'
-RECIPES = "    case \"$version\" in\n        1.20.4) adapter=flink1 ;;\n        2.2.1|2.3.0) adapter=flink2 ;;\n"
+RECIPES = "    case \"$version\" in\n        1.20.4) adapter=flink1 ;;\n        2.2.2|2.3.1) adapter=flink2 ;;\n"
 PB4, PB3 = "issue42-test-pb4", "issue42-test-pb3"
 GROUPED = [{"protobuf": 4, "variants": [{"name": "a1", "vm": "a", "patch": "output.patch"},
                                         {"name": "b1", "vm": "b", "patch": "output.patch"},
@@ -629,3 +629,11 @@ def test_safe_extract_rejects_links_traversal_and_absolute_paths(tmp_path, name,
     with pytest.raises(tool.Failure):
         tool.safe_extract(archive, tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+def test_default_flink_version_is_one_that_the_benchmark_recipes_accept(monkeypatch):
+    # Reads this checkout's files through the tool's own parser instead of the synthetic RECIPES.
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.setattr(tool, "git", lambda *args: (root / args[-1].split(":", 1)[1]).read_text(encoding="utf-8"))
+    _, versions = tool.source_support("HEAD")
+    assert tool.DEFAULTS["flinkVersion"] in versions
