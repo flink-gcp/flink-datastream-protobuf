@@ -46,7 +46,10 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
@@ -72,6 +75,9 @@ public final class BaselineTool {
     private static final int DOWNLOAD_TIMEOUT_MILLIS = 60_000;
 
     private static final String COORDINATES = "io.github.flink-gcp:flink-datastream-protobuf:";
+
+    /** A capture result, log, or fixture path, whose first group is the Flink version. */
+    private static final Pattern CAPTURED = Pattern.compile("(?:capture-|fixtures/)([^/]+)/.+");
 
     private BaselineTool() {}
 
@@ -108,10 +114,48 @@ public final class BaselineTool {
 
     static List<String> runtimes(String line) {
         return switch (line) {
-            case "flink2" -> List.of("2.2.1", "2.3.0");
-            case "flink1" -> List.of("1.20.5");
+            case "flink2" -> List.of("2.2.2", "2.3.1");
+            case "flink1" -> List.of("1.20.6");
             default -> throw new IllegalArgumentException("Unsupported artifact line");
         };
+    }
+
+    /**
+     * Returns the Flink versions that the bundle's capture read it with, from the capture results
+     * and fixtures in its checksum inventory.
+     *
+     * <p>A retained bundle keeps these versions after {@link #runtimes} moves to newer patches, so
+     * checking it, restoring its state, and running its consumers select them instead.
+     */
+    static Set<String> capturedRuntimes(Path bundle) throws IOException {
+        return capturedRuntimes(
+                load(bundle.resolve("manifest.properties")).getProperty("line", ""),
+                checksums(bundle).keySet());
+    }
+
+    private static Set<String> capturedRuntimes(String line, Set<String> names) {
+        String runtime =
+                switch (line) {
+                    case "flink2" -> "2\\.\\d+\\.\\d+";
+                    case "flink1" -> "1\\.20\\.\\d+";
+                    default -> throw new IllegalArgumentException("Unsupported artifact line");
+                };
+        Set<String> versions = new TreeSet<>();
+        for (String name : names) {
+            Matcher captured = CAPTURED.matcher(name);
+            if (captured.matches()) {
+                require(
+                        captured.group(1).matches(runtime),
+                        "Capture for an unsupported Flink runtime: " + captured.group(1));
+                versions.add(captured.group(1));
+            }
+        }
+        require(!versions.isEmpty(), "Missing runtime results");
+        for (String version : versions) {
+            String result = "capture-" + version + "/result.properties";
+            require(names.contains(result), "Missing runtime result: " + result);
+        }
+        return versions;
     }
 
     static void validateJava(String line, int version) {
@@ -382,7 +426,9 @@ public final class BaselineTool {
         Properties manifest = check(bundle);
         String inventoryHash = hash(bundle.resolve("SHA256SUMS"));
         String line = manifest.getProperty("line");
-        require(runtimes(line).contains(version), "Unsupported Flink runtime");
+        require(
+                capturedRuntimes(bundle).contains(version),
+                "The bundle was not read with this Flink version");
         validateJava(line, Runtime.version().feature());
         require(
                 Files.isRegularFile(candidate) && candidate.toString().endsWith(".jar"),
@@ -605,10 +651,8 @@ public final class BaselineTool {
         check(bundle);
     }
 
-    static Properties check(Path bundle) throws Exception {
-        require(
-                Files.isRegularFile(bundle.resolve("SHA256SUMS")),
-                "Incomplete bundle: missing SHA256SUMS");
+    /** Returns the bundle's checksum inventory by member name, rejecting a malformed entry. */
+    static TreeMap<String, String> checksums(Path bundle) throws IOException {
         TreeMap<String, String> expected = new TreeMap<>();
         for (String line : Files.readAllLines(bundle.resolve("SHA256SUMS"))) {
             require(line.matches("[0-9a-f]{64}  .+"), "Malformed checksum inventory");
@@ -618,6 +662,14 @@ public final class BaselineTool {
                     !name.equals("SHA256SUMS") && expected.put(name, line.substring(0, 64)) == null,
                     "Duplicate inventory member");
         }
+        return expected;
+    }
+
+    static Properties check(Path bundle) throws Exception {
+        require(
+                Files.isRegularFile(bundle.resolve("SHA256SUMS")),
+                "Incomplete bundle: missing SHA256SUMS");
+        TreeMap<String, String> expected = checksums(bundle);
         TreeMap<String, String> actual = inventory(bundle);
         require(
                 !expected.isEmpty() && expected.equals(actual),
@@ -670,7 +722,8 @@ public final class BaselineTool {
         for (String input : required) {
             require(expected.containsKey(input), "Missing required bundle input: " + input);
         }
-        for (String version : runtimes(manifest.getProperty("line", ""))) {
+        for (String version :
+                capturedRuntimes(manifest.getProperty("line", ""), expected.keySet())) {
             validateResult(
                     bundle,
                     version,

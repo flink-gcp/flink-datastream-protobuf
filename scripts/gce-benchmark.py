@@ -53,7 +53,7 @@ DEFAULTS = {
     "image": {"family": "ubuntu-2404-lts-amd64", "project": "ubuntu-os-cloud"},
     "bootDiskGb": 50,
     "bootDiskType": "pd-balanced",
-    "flinkVersion": "2.3.0",
+    "flinkVersion": "2.3.1",
     "java": "temurin-21",
     "just": "1",
     "mise": "2026.9.15",

@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 env:
-  FLINK_CEILING: '2.3.0'
+  FLINK_CEILING: '2.3.1'
 # Job and smoke limits follow docs/validation/ci-budget.md.
 jobs:
   build:
@@ -71,9 +71,9 @@ jobs:
           PROTOBUF: ${{ matrix.protobuf }}
         run: |
           case "$RUNTIME" in
-            floor) version=2.2.1 ;;
+            floor) version=2.2.2 ;;
             ceiling) version="$FLINK_CEILING" ;;
-            lts) version=1.20.5 ;;
+            lts) version=1.20.6 ;;
             *) exit 1 ;;
           esac
           just examples-verify "$version" "$PROTOBUF" "$RUNNER_TEMP/example-maven-repository"
@@ -131,9 +131,9 @@ jobs:
           BENCHMARK_THRIFT_COMPILER: ${{ runner.temp }}/benchmark-tools/build/compiler/cpp/bin/thrift
         run: |
           case "$RUNTIME" in
-            floor) version=2.2.1 ;;
+            floor) version=2.2.2 ;;
             ceiling) version="$FLINK_CEILING" ;;
-            lts) version=1.20.5 ;;
+            lts) version=1.20.6 ;;
             *) exit 1 ;;
           esac
           status=0
@@ -254,7 +254,7 @@ jobs:
         env:
           LINE: ${{ matrix.line }}
         run: |
-          if [[ "$LINE" == flink2 ]]; then versions='2.2.1 2.3.0'; else versions='1.20.5'; fi
+          if [[ "$LINE" == flink2 ]]; then versions='2.2.2 2.3.1'; else versions='1.20.6'; fi
           for version in $versions; do
             just baseline-read "$RUNNER_TEMP/baseline" "$version" "$RUNNER_TEMP/read-17-$version"
           done
@@ -266,7 +266,7 @@ jobs:
       - name: Read the same retained inputs on JDK 21
         if: matrix.line == 'flink2'
         run: |
-          for version in 2.2.1 2.3.0; do
+          for version in 2.2.2 2.3.1; do
             just baseline-read "$RUNNER_TEMP/baseline" "$version" "$RUNNER_TEMP/read-21-$version"
           done
       - name: Show failed development capture or reader logs
@@ -290,12 +290,12 @@ jobs:
         # Every published 1.x release whose state later releases must restore.
         tag: [v1.0.0, v1.1.0]
         bundle: [flink2-pb3, flink2-pb4, flink1-pb3, flink1-pb4]
-        # The Flink versions and JDKs that each retained bundle was read with.
+        # The JDKs that each retained bundle was read with; its Flink versions come from the bundle.
         include:
-          - {bundle: flink2-pb3, flink: '2.2.1 2.3.0', jdk21: true}
-          - {bundle: flink2-pb4, flink: '2.2.1 2.3.0', jdk21: true}
-          - {bundle: flink1-pb3, flink: '1.20.5', jdk21: false}
-          - {bundle: flink1-pb4, flink: '1.20.5', jdk21: false}
+          - {bundle: flink2-pb3, jdk21: true}
+          - {bundle: flink2-pb4, jdk21: true}
+          - {bundle: flink1-pb3, jdk21: false}
+          - {bundle: flink1-pb4, jdk21: false}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -322,6 +322,19 @@ jobs:
           tag: ${{ matrix.tag }}
           bundle: ${{ matrix.bundle }}
           output: ${{ runner.temp }}/${{ matrix.tag }}
+      # A release captures at the runtimes of its tagged commit, which later pin updates leave behind.
+      - name: Select the Flink versions that the retained bundle was read with
+        id: runtimes
+        env:
+          BUNDLE: ${{ steps.fetch.outputs.bundle }}
+        run: |
+          versions=()
+          for result in "$BUNDLE"/capture-*/result.properties; do
+            test -f "$result"
+            version=${result%/result.properties}
+            versions+=("${version##*/capture-}")
+          done
+          echo "flink=${versions[*]}" >> "$GITHUB_OUTPUT"
       # See "API compatibility gate" in docs/development.md.
       - name: Compare the annotated API with the published ${{ matrix.tag }} library
         env:
@@ -338,7 +351,7 @@ jobs:
       - name: Restore the retained state with the current library on JDK 17
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
-          FLINK: ${{ matrix.flink }}
+          FLINK: ${{ steps.runtimes.outputs.flink }}
         run: |
           test -n "$FLINK"
           for version in $FLINK; do
@@ -348,7 +361,7 @@ jobs:
       - name: Run the retained compiled consumers on the candidate with JDK 17
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
-          FLINK: ${{ matrix.flink }}
+          FLINK: ${{ steps.runtimes.outputs.flink }}
         run: |
           [[ "$(java -version 2>&1)" == 'openjdk version "17.'* ]]
           for version in $FLINK; do
@@ -363,7 +376,7 @@ jobs:
         if: matrix.jdk21
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
-          FLINK: ${{ matrix.flink }}
+          FLINK: ${{ steps.runtimes.outputs.flink }}
         run: |
           for version in $FLINK; do
             just baseline-upgrade "$BUNDLE" "$version"

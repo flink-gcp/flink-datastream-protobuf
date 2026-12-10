@@ -38,7 +38,7 @@ mise x java@temurin-17 just -- just baseline-capture flink1 4 /tmp/baseline-flin
 ```
 
 The two artifact lines and two paired Protobuf profiles produce four independent bundles.
-The 2.x jar is compiled at 2.2.1 and also used unchanged at 2.3.0; the LTS jar is compiled at 1.20.5.
+The 2.x jar is compiled at 2.2.2 and also used unchanged at 2.3.1; the LTS jar is compiled at 1.20.6.
 A development capture retains the development POM version of the captured source, such as `0.1.0-SNAPSHOT` in the v0.1.0 baseline, with the adapter line identified separately in the manifest; it is not renamed to imply published release coordinates.
 Only a [published capture](#retain-a-published-release), whose library is the jar on Maven Central, records the published version.
 Capture keeps the source archive and revision, effective Maven model, exact command arguments, resolved dependency tree and jars, JDK identity, and protoc version and executable checksum.
@@ -57,9 +57,9 @@ This is a concrete consumer inventory, not an exhaustive public-API compatibilit
 
 ```sh
 mise x -- just baseline-check /tmp/baseline-flink2-pb3
-mise x java@temurin-17 just -- just baseline-read /tmp/baseline-flink2-pb3 2.2.1 /tmp/read-pb3-floor-17
-mise x java@temurin-17 just -- just baseline-read /tmp/baseline-flink2-pb3 2.3.0 /tmp/read-pb3-ceiling-17
-mise x -- just baseline-read /tmp/baseline-flink2-pb3 2.3.0 /tmp/read-pb3-ceiling-21
+mise x java@temurin-17 just -- just baseline-read /tmp/baseline-flink2-pb3 2.2.2 /tmp/read-pb3-floor-17
+mise x java@temurin-17 just -- just baseline-read /tmp/baseline-flink2-pb3 2.3.1 /tmp/read-pb3-ceiling-17
+mise x -- just baseline-read /tmp/baseline-flink2-pb3 2.3.1 /tmp/read-pb3-ceiling-21
 ```
 
 `baseline-check` reads the full file inventory and SHA-256 checksums without Maven, network access, or compilation.
@@ -92,7 +92,7 @@ Format 2 bundles also require the `enum-original` and `enum-added` applications 
 
 CI captures each of the four bundles on JDK 17, moves the build output away, and reads the retained inputs on every claimed combination.
 These runs keep the capture and reader tooling working; the [`baseline-upgrade`](#restore-retained-state-with-the-current-library), the [API compatibility gate](../development.md#api-compatibility-gate), and `baseline-consume` run against the [retained v1.0.0](#retained-v100-baseline) and [v1.1.0](#retained-v110-baseline) bundles instead, as described under [retrieving the retained baseline](#retrieve-the-retained-baseline).
-Flink 2.2.1 and 2.3.0 run on JDK 17 and 21; Flink 1.20.5 runs on JDK 17.
+Flink 2.2.2 and 2.3.1 run on JDK 17 and 21; Flink 1.20.6 runs on JDK 17.
 Each saved-state read uses its exact Flink version and Protobuf profile.
 These fixtures use aligned checkpoints and local filesystem storage without entropy injection.
 Cross-Flink state upgrades, cross-Protobuf restore, backend migration, rescaling, unaligned or incremental checkpoint portability, and universal development-version compatibility are outside this evidence.
@@ -290,7 +290,7 @@ A restored archive that is missing or fails verification fails the job without r
 The job does not fall back to a fresh download, so a corrupt or replaced entry stays visible instead of being bypassed.
 The `GITHUB_TOKEN` with `contents: read` is sufficient for the download.
 
-The `Retained` Verify jobs use this action, one job per retained release and bundle, to fetch the retained v1.0.0 or v1.1.0 bundle, run `api-compat` once against that release's published library of its line on JDK 21, which also builds the candidate jar, and run `baseline-upgrade` and `baseline-consume` at each Flink version that the bundle was read with, on JDK 17 and, for the 2.x bundles, again on JDK 21.
+The `Retained` Verify jobs use this action, one job per retained release and bundle, to fetch the retained v1.0.0 or v1.1.0 bundle, run `api-compat` once against that release's published library of its line on JDK 21, which also builds the candidate jar, and run `baseline-upgrade` and `baseline-consume` at each Flink version that the bundle was read with, which the job takes from the bundle's capture results, on JDK 17 and, for the 2.x bundles, again on JDK 21.
 The current library does not read the state of the retained 0.x bundles, so no job fetches them.
 
 ## Restore retained state with the current library

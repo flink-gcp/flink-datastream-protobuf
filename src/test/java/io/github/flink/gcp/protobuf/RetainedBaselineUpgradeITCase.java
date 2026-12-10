@@ -75,7 +75,7 @@ class RetainedBaselineUpgradeITCase {
                 .as("Select the Protobuf profile that wrote the bundle")
                 .isEqualTo(System.getProperty("protobuf.test.protobuf.version"));
         String version = System.getProperty("protobuf.test.flink.version");
-        assertThat(BaselineTool.runtimes(manifest.getProperty("line")))
+        assertThat(BaselineTool.capturedRuntimes(bundle))
                 .as("Select a Flink runtime that the bundle was read with")
                 .contains(version);
         format = manifest.getProperty("format.version", "");

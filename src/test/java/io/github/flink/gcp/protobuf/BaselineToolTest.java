@@ -164,33 +164,33 @@ class BaselineToolTest {
 
     @Test
     void rejectsUnsupportedRuntimeCombinations() {
-        assertThat(BaselineTool.runtimes("flink2")).containsExactly("2.2.1", "2.3.0");
-        assertThat(BaselineTool.runtimes("flink1")).containsExactly("1.20.5");
+        assertThat(BaselineTool.runtimes("flink2")).containsExactly("2.2.2", "2.3.1");
+        assertThat(BaselineTool.runtimes("flink1")).containsExactly("1.20.6");
         assertThatThrownBy(() -> BaselineTool.runtimes("flink3"))
                 .hasMessageContaining("Unsupported");
         BaselineTool.validateJava("flink2", 21);
         assertThatThrownBy(() -> BaselineTool.validateJava("flink2", 11))
                 .hasMessageContaining("Unsupported");
-        assertThat(BaselineTool.expectedCases("1.20.5", "1"))
+        assertThat(BaselineTool.expectedCases("1.20.6", "1"))
                 .hasSize(13)
                 .contains("legacy-entry-point");
-        assertThat(BaselineTool.expectedCases("2.2.1", "1"))
+        assertThat(BaselineTool.expectedCases("2.2.2", "1"))
                 .hasSize(12)
                 .doesNotContain("legacy-entry-point")
                 .noneMatch(name -> name.contains("/evolved/") || name.contains("/enum/"));
-        assertThat(BaselineTool.expectedCases("1.20.5", "2"))
+        assertThat(BaselineTool.expectedCases("1.20.6", "2"))
                 .hasSize(21)
                 .contains("legacy-entry-point")
                 .noneMatch(name -> name.contains("dynamic"));
         // Format 3 adds a DynamicMessage snapshot fixture and two archives per backend.
-        assertThat(BaselineTool.expectedCases("1.20.5", "3"))
+        assertThat(BaselineTool.expectedCases("1.20.6", "3"))
                 .hasSize(26)
                 .contains(
                         "snapshot-dynamic",
                         "hashmap/dynamic/checkpoint",
                         "rocksdb/dynamic/savepoint");
-        assertThat(BaselineTool.expectedCases("2.2.1", "3")).hasSize(25);
-        assertThat(BaselineTool.expectedCases("2.2.1", "2"))
+        assertThat(BaselineTool.expectedCases("2.2.2", "3")).hasSize(25);
+        assertThat(BaselineTool.expectedCases("2.2.2", "2"))
                 .hasSize(20)
                 .doesNotContain("legacy-entry-point")
                 .contains(
@@ -207,13 +207,13 @@ class BaselineToolTest {
     @ParameterizedTest
     @CsvSource({
         // The v0.1.0 layout has no enum inputs; it fails first on its missing capture results.
-        "1, enum, capture-2.2.1/result.properties",
+        "1, enum, Missing runtime results",
         "2, apps/application-enum-original.jar, apps/application-enum-original.jar",
         "2, apps/enum-original/schema.pb, apps/enum-original/schema.pb",
         "2, apps/application-enum-added.jar, apps/application-enum-added.jar",
         "2, apps/enum-added/schema.pb, apps/enum-added/schema.pb",
         // The v0.2.0 layout has no DynamicMessage application.
-        "2, dynamic, capture-2.2.1/result.properties",
+        "2, dynamic, Missing runtime results",
         "3, apps/application-dynamic.jar, apps/application-dynamic.jar",
         "4, '', Unsupported bundle format"
     })
@@ -226,9 +226,9 @@ class BaselineToolTest {
     @ParameterizedTest
     @CsvSource({
         // An accepted runtime fails later, on the capture results that this bundle omits.
-        "3, 3.25.9, capture-2.2.1/result.properties",
-        "4, 4.33.6, capture-2.2.1/result.properties",
-        "4, 4.36.2, capture-2.2.1/result.properties",
+        "3, 3.25.9, Missing runtime results",
+        "4, 4.33.6, Missing runtime results",
+        "4, 4.36.2, Missing runtime results",
         "3, 3.24.4, Unsupported Protobuf runtime",
         "3, 4.36.2, Unsupported Protobuf runtime",
         "4, 3.25.9, Unsupported Protobuf runtime",
@@ -245,9 +245,9 @@ class BaselineToolTest {
         // Complete bundles of each format pass; format 2 needs no DynamicMessage fixture.
         "2, '', ''",
         "3, '', ''",
-        "3, fixtures/2.2.1/snapshot-dynamic.properties, Missing snapshot fixture",
-        "3, fixtures/2.3.0/rocksdb/dynamic/checkpoint.zip, Missing state fixture",
-        "3, fixtures/2.2.1/hashmap/dynamic/savepoint.zip, Missing state fixture"
+        "3, fixtures/2.2.2/snapshot-dynamic.properties, Missing snapshot fixture",
+        "3, fixtures/2.3.1/rocksdb/dynamic/checkpoint.zip, Missing state fixture",
+        "3, fixtures/2.2.2/hashmap/dynamic/savepoint.zip, Missing state fixture"
     })
     void requiresEachFormatsFixtures(String format, String absent, String failure)
             throws Exception {
@@ -259,6 +259,56 @@ class BaselineToolTest {
         } else {
             assertThatThrownBy(() -> BaselineTool.check(bundle)).hasMessageContaining(failure);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // A retained bundle keeps the patches it was read with after the current runtimes move.
+        "flink2, 2.2.1 2.3.0, '', ''",
+        "flink1, 1.20.5, '', ''",
+        "flink2, 2.2.1 1.20.5, '', Capture for an unsupported Flink runtime: 1.20.5",
+        "flink1, 2.3.0, '', Capture for an unsupported Flink runtime: 2.3.0",
+        "flink2, 2.2.1 2.3, '', Capture for an unsupported Flink runtime: 2.3",
+        // Fixtures without their capture result still name the version they were read with.
+        "flink2, 2.2.1 2.3.0, capture-2.3.0/result.properties, "
+                + "Missing runtime result: capture-2.3.0/result.properties"
+    })
+    void checksTheFlinkVersionsThatTheBundleWasReadWith(
+            String line, String versions, String removed, String failure) throws Exception {
+        List<String> captured = List.of(versions.split(" "));
+        Path bundle = complete(line, captured, "3", "", Map.of(), false);
+        if (!removed.isEmpty()) {
+            Files.delete(bundle.resolve(removed));
+            Files.delete(bundle.resolve("SHA256SUMS"));
+            BaselineTool.seal(bundle);
+        }
+        if (failure.isEmpty()) {
+            BaselineTool.check(bundle);
+            assertThat(BaselineTool.capturedRuntimes(bundle))
+                    .containsExactlyInAnyOrderElementsOf(captured);
+        } else {
+            assertThatThrownBy(() -> BaselineTool.check(bundle)).hasMessageContaining(failure);
+            assertThatThrownBy(() -> BaselineTool.capturedRuntimes(bundle))
+                    .hasMessageContaining(failure);
+        }
+    }
+
+    @Test
+    void consumeRefusesAFlinkVersionThatTheBundleWasNotReadWith() throws Exception {
+        Path bundle = complete("flink2", List.of("2.2.1", "2.3.0"), "3", "", Map.of(), false);
+        Path output = temporary.resolve("consume");
+        assertThatThrownBy(
+                        () ->
+                                BaselineTool.main(
+                                        new String[] {
+                                            "consume",
+                                            bundle.toString(),
+                                            bundle.resolve("library.jar").toString(),
+                                            "2.3.1",
+                                            output.toString()
+                                        }))
+                .hasMessageContaining("The bundle was not read with this Flink version");
+        assertThat(output).doesNotExist();
     }
 
     @ParameterizedTest
@@ -443,6 +493,19 @@ class BaselineToolTest {
             Map<String, String> manifestOverrides,
             boolean signature)
             throws Exception {
+        return complete(
+                line, BaselineTool.runtimes(line), format, absent, manifestOverrides, signature);
+    }
+
+    /** Returns a complete sealed bundle that the capture read with the given Flink versions. */
+    private Path complete(
+            String line,
+            List<String> versions,
+            String format,
+            String absent,
+            Map<String, String> manifestOverrides,
+            boolean signature)
+            throws Exception {
         Path bundle = bundle(format, "4", "4.36.2", "", line);
         Files.delete(bundle.resolve("SHA256SUMS"));
         if (!manifestOverrides.isEmpty()) {
@@ -454,7 +517,7 @@ class BaselineToolTest {
         if (signature) {
             Files.writeString(bundle.resolve("library.jar.asc"), "signature");
         }
-        for (String version : BaselineTool.runtimes(line)) {
+        for (String version : versions) {
             Properties result = new Properties();
             List<String> cases = BaselineTool.expectedCases(version, format);
             result.setProperty("status", "passed");
