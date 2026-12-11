@@ -58,7 +58,7 @@ limitations under the License.
         <flink.version.pattern>2\..+</flink.version.pattern>
         <test.production.classes>${project.build.outputDirectory}</test.production.classes>
         <flink.parent.artifactId>flink-datastream-protobuf</flink.parent.artifactId>
-        <protobuf.version>4.36.2</protobuf.version>
+        <protobuf.version>4.37.0</protobuf.version>
         <protoc.version>${protobuf.version}</protoc.version>
         <protobuf-maven-plugin.version>5.1.13</protobuf-maven-plugin.version>
         <junit5.version>5.14.5</junit5.version>

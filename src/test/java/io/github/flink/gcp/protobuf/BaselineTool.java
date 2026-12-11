@@ -299,7 +299,7 @@ public final class BaselineTool {
         String artifactVersion = directChild(model.getDocumentElement(), "version");
         String protobuf = property(model, "protobuf.version");
         require(
-                protobuf.equals(major.equals("3") ? "3.25.9" : "4.36.2"),
+                protobuf.equals(major.equals("3") ? "3.25.9" : "4.37.0"),
                 "Unexpected Protobuf runtime");
         require(property(model, "protoc.version").equals(protobuf), "Unpaired protoc/runtime");
         require(

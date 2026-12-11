@@ -45,7 +45,7 @@ mise x -- just --list
 |---|---|
 | `just verify` | Formatting checks, Checkstyle, compilation, unit tests, integration tests, jar packaging, and Apache RAT |
 | `just format` | Spotless with Flink's AOSP Java formatting and import order |
-| `just verify-protobuf 4` | Clean verification with protobuf-java and protoc 4.36.2, the default |
+| `just verify-protobuf 4` | Clean verification with protobuf-java and protoc 4.37.0, the default |
 | `just verify-protobuf 3` | Clean verification with protobuf-java and protoc 3.25.9 |
 | `just verify-flink 1.20.6 3` | Clean Flink 1.20 verification with the `flink1` adapters and Protobuf 3 |
 | `just verify-flink 2.3.1 4` | Clean Flink 2.3 verification with Protobuf 4 |
@@ -451,6 +451,8 @@ Use this sequence for a dependency update, including patch updates proposed by D
 A Flink pin update leaves retained bundles on the versions that their capture read them with.
 The `Retained` Verify jobs take those versions from each bundle's capture results, and `baseline-upgrade` and `baseline-consume` refuse any other version.
 The candidate that those jobs build follows the new pin, because `api-compat` builds it at the release floor or LTS, so they run the new floor or LTS build on the runtimes that each bundle was read with.
+A Protobuf pin update likewise leaves each retained bundle on the protobuf-java and protoc version that its manifest records: `baseline-upgrade` and `baseline-consume` select that version.
+Only the candidate jar that `api-compat` builds uses a current pin, and it always builds with the Protobuf 4 pin, so the `Retained` jobs do not exercise a new Protobuf 3 pin.
 
 Dependabot scans the root Maven project and the standalone example in `examples/datastream`, whose plugin and dependency pins are explicit rather than inherited.
 `DocumentationExamplesTest` fails a pull request that moves `flink.version` or `protobuf.version` in only one of the two POMs; make the matching change on the same branch.
