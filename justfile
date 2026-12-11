@@ -87,18 +87,28 @@ baseline-read bundle version output:
     java -cp "$1/tools.jar" io.github.flink.gcp.protobuf.BaselineTool read "$1" "$2" "$3"
 
 # The run selects the bundle's Protobuf runtime and artifact line and resolves this build's dependencies.
+# A candidate jar replaces the classes that this build compiles at the bundle's runtime.
 # Restore a verified bundle's retained state with the current library and new-schema applications.
 [positional-arguments]
-baseline-upgrade bundle version:
+baseline-upgrade bundle version candidate="":
     #!/usr/bin/env bash
     set -euo pipefail
     bundle=$(cd "$1" && pwd -P)
+    candidate=
+    if [[ -n "$3" ]]; then
+        [[ -f "$3" ]] || { echo "No candidate jar at $3" >&2; exit 1; }
+        # Copy the jar before the clean build, which deletes a candidate under target/.
+        copy=$(mktemp -d)
+        trap 'rm -rf "$copy"' EXIT
+        candidate=$(cd "$copy" && pwd -P)/candidate.jar
+        cp -- "$3" "$candidate"
+    fi
     line=$(sed -n 's/^line=//p' "$bundle/manifest.properties")
     major=$(sed -n 's/^protobuf.major=//p' "$bundle/manifest.properties")
     protobuf=$(sed -n 's/^protobuf.version=//p' "$bundle/manifest.properties")
     just baseline-check "$bundle"
     {{ mvn }} clean "-Pprotobuf$major" "-Dprotobuf.version=$protobuf" "-Dflink.compat=$line" "-Dflink.version=$2" \
-        "-Dprotobuf.test.retained.bundle=$bundle" -Dtest.excluded.groups= \
+        "-Dprotobuf.test.retained.bundle=$bundle" -Dtest.excluded.groups= ${candidate:+"-Dtest.production.classes=$candidate"} \
         -Dtest=RetainedBaselineUpgradeITCase test
 
 # Run a retained bundle's compiled consumers against a candidate library without recompiling them.
