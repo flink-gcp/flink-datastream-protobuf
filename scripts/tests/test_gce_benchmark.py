@@ -24,11 +24,15 @@ import pytest
 from conftest import load_script
 
 tool = load_script("gce-benchmark.py")
+upstream = load_script("upstream-versions.py")
 
 SOURCE = "a" * 40
 BASE = "b" * 40
 SUITE = 'throw new IllegalArgumentException("Usage: BenchmarkSuite <check|smoke|run> <dir>");'
 RECIPES = "    case \"$version\" in\n        1.20.4) adapter=flink1 ;;\n        2.2.2|2.3.1) adapter=flink2 ;;\n"
+# The recipes of a source commit from before the 2.3.1 ceiling, and of one without the flink2 adapter.
+OLDER_RECIPES = "    case \"$version\" in\n        1.20.4) adapter=flink1 ;;\n        2.2.1|2.3.0) adapter=flink2 ;;\n"
+FLINK1_RECIPES = "    case \"$version\" in\n        1.20.4) adapter=flink1 ;;\n"
 PB4, PB3 = "issue42-test-pb4", "issue42-test-pb3"
 GROUPED = [{"protobuf": 4, "variants": [{"name": "a1", "vm": "a", "patch": "output.patch"},
                                         {"name": "b1", "vm": "b", "patch": "output.patch"},
@@ -172,6 +176,7 @@ class Workspace:
         self.root = root
         self.ancestor = True
         self.suite = SUITE
+        self.recipes = RECIPES
         (root / "output.patch").write_text("--- a/x\n+++ b/x\n", encoding="utf-8")
         self.spec = {"runId": "issue42-test", "mode": "run", "source": "HEAD",
                      "profiles": [{"protobuf": 4, "variants": [{"name": "baseline", "patch": "output.patch"},
@@ -187,7 +192,7 @@ class Workspace:
         if args[0] == "rev-parse":
             return BASE if args[-1].startswith(BASE) else SOURCE
         if args[0] == "show":
-            return self.suite if args[1].endswith("BenchmarkSuite.java") else RECIPES
+            return self.suite if args[1].endswith("BenchmarkSuite.java") else self.recipes
         return ""
 
     def planned(self, gcloud=None, name="plan", **changes):
@@ -292,6 +297,33 @@ def test_plan_checks_the_base_ancestry_and_reads_supported_modes(workspace):
     workspace.ancestor = True
     workspace.suite = SUITE.replace("smoke|run", "smoke|run|pair")
     assert tool.read_plan(workspace.planned(mode="pair"))["mode"] == "pair"
+
+
+@pytest.mark.parametrize(("recipes", "change", "expected"), [
+    (RECIPES, {}, "2.3.1"), (OLDER_RECIPES, {}, "2.3.0"),
+    ("        2.9.1|2.10.0|2.2.2) adapter=flink2 ;;\n", {}, "2.10.0"),
+    (RECIPES, {"flinkVersion": "2.2.2"}, "2.2.2"), (RECIPES, {"flinkVersion": "1.20.4"}, "1.20.4"),
+    (FLINK1_RECIPES, {"flinkVersion": "1.20.4"}, "1.20.4"),
+], ids=["current-ceiling", "older-ceiling", "numeric-order", "explicit-floor", "explicit-flink1", "flink1-only"])
+def test_plan_measures_the_source_ceiling_unless_flink_version_is_set(workspace, capsys, recipes, change,
+                                                                       expected):
+    workspace.recipes = recipes
+    assert tool.read_plan(workspace.planned(**change))["flinkVersion"] == expected
+    assert "for Flink " + expected + "." in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("recipes", "change", "message"), [
+    (OLDER_RECIPES, {"flinkVersion": "2.3.1"}, "supports Flink: 1.20.4, 2.2.1, 2.3.0"),
+    (FLINK1_RECIPES, {}, "accepts no Flink 2.x version"),
+    (RECIPES, {"flinkVersion": ""}, "supports Flink"), (RECIPES, {"flinkVersion": None}, "supports Flink"),
+], ids=["explicit-newer-than-source", "omitted-without-flink2", "explicit-empty", "explicit-null"])
+def test_plan_refuses_a_flink_version_that_the_source_does_not_accept(workspace, recipes, change, message):
+    workspace.recipes = recipes
+    gcloud = FakeGcloud()
+    with pytest.raises(tool.Failure, match=message):
+        workspace.planned(gcloud, **change)
+    assert gcloud.calls == []
+    assert not (workspace.root / "plan").exists()
 
 
 @pytest.mark.parametrize("quota", [{"metric": "C3_CPUS", "usage": 16.0, "limit": 24.0},
@@ -631,9 +663,10 @@ def test_safe_extract_rejects_links_traversal_and_absolute_paths(tmp_path, name,
     assert not (tmp_path / "out").exists()
 
 
-def test_default_flink_version_is_one_that_the_benchmark_recipes_accept(monkeypatch):
-    # Reads this checkout's files through the tool's own parser instead of the synthetic RECIPES.
+def test_an_omitted_flink_version_measures_the_ceiling_that_ci_verifies(monkeypatch):
+    # Reads this checkout's files through the tools' own parsers instead of the synthetic RECIPES.
     root = Path(__file__).resolve().parents[2]
     monkeypatch.setattr(tool, "git", lambda *args: (root / args[-1].split(":", 1)[1]).read_text(encoding="utf-8"))
-    _, versions = tool.source_support("HEAD")
-    assert tool.DEFAULTS["flinkVersion"] in versions
+    modes, versions, ceiling = tool.source_support("HEAD")
+    assert modes and ceiling in versions
+    assert upstream.CEILING.findall((root / upstream.VERIFY).read_text(encoding="utf-8")) == [ceiling]

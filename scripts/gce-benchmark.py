@@ -53,7 +53,6 @@ DEFAULTS = {
     "image": {"family": "ubuntu-2404-lts-amd64", "project": "ubuntu-os-cloud"},
     "bootDiskGb": 50,
     "bootDiskType": "pd-balanced",
-    "flinkVersion": "2.3.1",
     "java": "temurin-21",
     "just": "1",
     "mise": "2026.9.15",
@@ -135,11 +134,17 @@ def git_ok(*args):
 
 
 def source_support(source):
-    """Read the benchmark modes and Flink versions from the measured commit itself."""
+    """Read the benchmark modes, Flink versions, and Flink 2.x ceiling from the measured commit itself.
+
+    The ceiling is None when the commit accepts no version with the flink2 adapter.
+    """
     usage = re.search(r"Usage: BenchmarkSuite <([a-z|]+)>", git("show", source + ":" + SUITE))
-    versions = re.findall(r"^\s*([0-9.|]+)\) adapter=", git("show", source + ":benchmarks.just"), re.M)
-    require(usage is not None and versions, "The source commit has no recognizable benchmark harness")
-    return usage.group(1).split("|"), [v for group in versions for v in group.split("|")]
+    cases = re.findall(r"^\s*([0-9.|]+)\) adapter=([a-z0-9]+)", git("show", source + ":benchmarks.just"), re.M)
+    require(usage is not None and cases, "The source commit has no recognizable benchmark harness")
+    versions = [(version, adapter) for group, adapter in cases for version in group.split("|")]
+    flink2 = [version for version, adapter in versions if adapter == "flink2"]
+    ceiling = max(flink2, key=lambda version: tuple(int(part) for part in version.split(".")), default=None)
+    return usage.group(1).split("|"), [version for version, _ in versions], ceiling
 
 
 def read_plan(directory):
@@ -245,8 +250,12 @@ def plan(spec_path, output, environment, gcloud):
     base = git("rev-parse", "--verify", (spec.get("base") or git("merge-base", source, "origin/main")) + "^{commit}")
     # The VM receives only the source history, so its retained patch needs an ancestor base.
     require(git_ok("merge-base", "--is-ancestor", base, source), "base must be an ancestor of source")
-    modes, versions = source_support(source)
+    modes, versions, ceiling = source_support(source)
     require(settings["mode"] in modes, "The source commit supports modes: " + ", ".join(modes))
+    # Only an omitted version measures the ceiling that the measured commit itself accepts; a supplied one,
+    # even empty, is checked below.
+    settings["flinkVersion"] = spec.get("flinkVersion", ceiling)
+    require("flinkVersion" in spec or ceiling, "The source commit accepts no Flink 2.x version; set flinkVersion")
     require(settings["flinkVersion"] in versions, "The source commit supports Flink: " + ", ".join(versions))
     project, zone = settings["project"], settings["zone"]
 
@@ -312,7 +321,7 @@ def plan(spec_path, output, environment, gcloud):
     }
     (output / "plan.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print("Planned " + str(len(vms)) + " " + settings["machineType"] + " VM(s) in " + project + "/" + zone
-          + " from image " + image["name"] + ".")
+          + " from image " + image["name"] + " for Flink " + settings["flinkVersion"] + ".")
     print("Estimated usage: " + str(result["estimatedVmHours"]) + " VM-hours over about "
           + str(result["estimatedWallHours"]) + " hours, plus "
           + str(settings["bootDiskGb"]) + " GB " + settings["bootDiskType"] + " per VM.")
