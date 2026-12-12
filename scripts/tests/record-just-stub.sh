@@ -13,8 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Stands in for `just` in test_release_workflow.py: appends one argument per line and a
-# separator to $STUB_CALLS, then exits with $STUB_EXIT.
+# Stands in for `just` in the workflow tests: appends one argument per line and a separator to
+# $STUB_CALLS, prints $STUB_STDOUT when it is set, then exits with $STUB_EXIT.
 set -euo pipefail
 { printf '%s\n' "$@"; printf '%s\n' '----'; } >> "$STUB_CALLS"
+if [[ -n "${STUB_STDOUT+set}" ]]; then
+  printf '%s\n' "$STUB_STDOUT"
+fi
 exit "${STUB_EXIT:-0}"

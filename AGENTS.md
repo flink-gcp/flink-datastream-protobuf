@@ -18,6 +18,7 @@ Current design lives in `docs/adr/`; measured feasibility lives in `docs/validat
 - `just baseline-check <bundle>` / `just baseline-read <bundle> <version> <new-output>`: check or restore retained inputs without rebuilding.
 - `just baseline-fetch <tag> <new-output> [bundle...] [--archives <dir>]`: download and verify retained release bundles against the pinned inventory; `just baseline-fetch-test` runs its synthetic tests.
 - `just baseline-release read|review|assemble|verify ...`: read, review, assemble, and verify the retained bundles of a milestone pre-release or a published release; `just baseline-release-test` runs its synthetic tests.
+- `just baseline-window-runtimes <bundle> [--outside-window]`: print the Flink versions that a retained bundle was read with and whose minor the supported window still contains, as the `Retained` jobs select them.
 - `just baseline-upgrade <bundle> <version> [<candidate-jar>]`: restore a verified bundle's retained state with the current library, or a candidate jar, and new-schema applications.
 - `just api-compat <bundle>`: compare the candidate's `@Public`/`@PublicEvolving` API with a retained library through japicmp, with a negative control.
 - `just baseline-consume <bundle> <candidate-jar> <version> <new-output>`: run a retained bundle's compiled consumers against a candidate jar without recompiling them.

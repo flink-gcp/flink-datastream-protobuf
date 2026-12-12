@@ -79,6 +79,11 @@ class RetainedBaselineUpgradeITCase {
         assertThat(BaselineTool.capturedRuntimes(bundle))
                 .as("Select a Flink runtime that the bundle was read with")
                 .contains(version);
+        // The candidate is compiled against the current window; a minor that left it is
+        // unsupported.
+        assertThat(BaselineTool.runtimesInWindow(bundle))
+                .as("Select a Flink minor that the supported window still contains")
+                .contains(version);
         // The recipe can replace the compiled library with a candidate jar; restore with that jar.
         new RuntimeCompatibilityTest().loadsTheRequestedFlinkRuntime();
         new RuntimeCompatibilityTest().loadsProductionCodeFromTheConfiguredDirectoryOrJar();

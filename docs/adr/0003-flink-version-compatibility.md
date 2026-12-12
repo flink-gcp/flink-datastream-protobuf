@@ -28,6 +28,7 @@ limitations under the License.
 - Release discovery amended: 2026-10-31, [issue #142](https://github.com/flink-gcp/flink-datastream-protobuf/issues/142)
 - Release build on JDK 21 amended: 2026-11-10, [issue #214](https://github.com/flink-gcp/flink-datastream-protobuf/issues/214)
 - Retained checks of a release-shaped candidate amended: 2026-12-12, [issue #248](https://github.com/flink-gcp/flink-datastream-protobuf/issues/248)
+- Retained runtimes after a window move amended: 2026-12-12, [issue #252](https://github.com/flink-gcp/flink-datastream-protobuf/issues/252)
 - Current instructions: [Development](../development.md)
 
 ## Context
@@ -101,7 +102,12 @@ Source and binary compatibility do not imply saved-state compatibility across Fl
 Library-only upgrade fixtures keep the Flink version fixed and use the matching artifact line.
 The checks against bundles retained from earlier releases build the candidate as the release is built, at the line's release Flink version, the 2.x floor or the pinned 1.20 version, and use that jar for the API comparison, the retained compiled consumers, and the state restores.
 A retained bundle keeps the Flink version that compiled its library only as provenance.
-The consumers and restores still run at each Flink version that the bundle was read with, so after a pin update the candidate runs on the earlier patch; which of those runtimes the checks keep once a minor leaves the supported window is decided in [issue #252](https://github.com/flink-gcp/flink-datastream-protobuf/issues/252).
+The consumers and restores still run at each Flink version that the bundle was read with, so after a pin update the candidate runs on the earlier patch.
+They keep only the versions whose minor the line's supported window still contains, because the candidate does not support an earlier minor.
+That drops no supported upgrade: a library upgrade keeps the Flink minor, and state that an earlier release wrote on a dropped minor reaches the candidate only through a Flink minor upgrade, which no path here claims.
+The kept versions of the remaining minor still check a library upgrade from that release.
+A bundle with no kept version still runs the API comparison, but only after the change that moves the window declares it for that release and bundle; without the declaration an empty selection fails, and a declaration for a bundle that still has a kept version fails too.
+The retained checks do not backfill state for a newly supported minor from an earlier release, which never supported it; the first release that supports the minor retains its own state there.
 Cross-Flink-minor or cross-major savepoint upgrades require a separately declared path and fixtures proving restored values and continued processing; no such path is claimed here.
 Versioned descriptor snapshots replace the intermediate `snapshotConfiguration()` failure.
 All claimed runtime restore paths must still be verified before 1.0.0 publication.
@@ -118,3 +124,7 @@ Separate branches or modules would duplicate the shared serializer before there 
 A single jar promised across Flink majors would claim more than the source-build checks establish.
 Compiling only against the newest 2.x minor would permit accidental use of APIs absent from the older supported runtime.
 Building the candidate for the retained checks at a bundle's compile Flink version would keep the Flink dependency fixed between the two compared jars, but after a pin update it would check a jar that no release publishes: a Flink update that changes the compiled class files, such as a bridge method that a Flink superclass's generic signature produces, would reach users without reaching the comparison.
+Keeping a dropped minor with a candidate built separately against it would check the same kind of unpublished jar.
+Running the kept checks at the current patch of each minor instead of the patch that the bundle was read with would change Flink and the library in the same restore, and the bundle holds state only for the patches that read it.
+Skipping a bundle whose selection is empty without a declaration would let a selection error pass without restoring any state, while removing that release from the checks would also drop its API comparison and its 1.20 restores.
+Running a bundle's retained compiled consumers at the current floor once its minors have left the window would test those consumers, compiled against an earlier Flink minor, for Flink's own compatibility across minors rather than the library's.
