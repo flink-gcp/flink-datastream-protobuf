@@ -148,8 +148,8 @@ The tests launch the packaged entrypoints locally with Flink dependencies; they 
 
 | Flink | JDK | Matching protoc and protobuf-java |
 |---|---|---|
-| 2.2.2 and 2.3.1 | 17, 21 | 4.36.2 or 3.25.9 |
-| 1.20.6 | 17 | 4.36.2 or 3.25.9 |
+| 2.2.2 and 2.3.1 | 17, 21 | 4.37.0 or 3.25.9 |
+| 1.20.6 | 17 | 4.37.0 or 3.25.9 |
 
 The library verifies Flink 1.20 on JDK 17 only; `mise x java@temurin-17` selects it in place of the default JDK 21.
 For example, use a new repository to verify Flink 1.20 with Protobuf 3:
