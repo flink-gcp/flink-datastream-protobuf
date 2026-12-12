@@ -100,6 +100,12 @@ public final class BaselineTool {
             } finally {
                 checkUnchanged(bundle, inventoryHash);
             }
+        } else if ((args.length == 2 || (args.length == 3 && args[2].equals("--outside-window")))
+                && args[0].equals("window-runtimes")) {
+            // Only the selection reaches standard output; upgrade and consume check the bundle.
+            System.out.println(
+                    String.join(
+                            " ", windowRuntimes(Path.of(args[1]).toRealPath(), args.length == 3)));
         } else if (args.length == 5 && args[0].equals("consume")) {
             consume(
                     Path.of(args[1]).toRealPath(),
@@ -108,7 +114,7 @@ public final class BaselineTool {
                     Path.of(args[4]));
         } else {
             throw new IllegalArgumentException(
-                    "Expected capture <flink2|flink1> <3|4> <new-output> [<published-version>], check <bundle>, read <bundle> <flink-version> <new-results>, or consume <bundle> <candidate-jar> <flink-version> <new-results>");
+                    "Expected capture <flink2|flink1> <3|4> <new-output> [<published-version>], check <bundle>, read <bundle> <flink-version> <new-results>, window-runtimes <bundle> [--outside-window], or consume <bundle> <candidate-jar> <flink-version> <new-results>");
         }
     }
 
@@ -131,6 +137,56 @@ public final class BaselineTool {
         return capturedRuntimes(
                 load(bundle.resolve("manifest.properties")).getProperty("line", ""),
                 checksums(bundle).keySet());
+    }
+
+    /**
+     * Returns the Flink versions that the bundle was read with and whose minor the supported window
+     * of its artifact line still contains, the versions that restore its state and run its
+     * consumers with a candidate.
+     *
+     * <p>The candidate is compiled against the line's current floor, so a version from a minor that
+     * has left the window would run it on an unsupported runtime. The result is empty once every
+     * minor that the bundle was read with has left the window (ADR-0003).
+     */
+    static Set<String> runtimesInWindow(Path bundle) throws IOException {
+        return runtimesInWindow(
+                capturedRuntimes(bundle),
+                runtimes(load(bundle.resolve("manifest.properties")).getProperty("line", "")));
+    }
+
+    /**
+     * Returns {@link #runtimesInWindow(Path)} for the retained checks, which require an empty
+     * selection to be declared outside the window and a declared bundle to have no version left.
+     */
+    static Set<String> windowRuntimes(Path bundle, boolean outsideWindow) throws IOException {
+        Set<String> versions = runtimesInWindow(bundle);
+        require(
+                !versions.isEmpty() || outsideWindow,
+                "No Flink version that the bundle was read with is in the supported window;"
+                        + " declare it with --outside-window, which the Retained job passes for"
+                        + " a matrix entry with outside-window: true");
+        require(
+                versions.isEmpty() || !outsideWindow,
+                "The bundle is declared outside the window, which still contains " + versions);
+        return versions;
+    }
+
+    static Set<String> runtimesInWindow(Set<String> captured, List<String> window) {
+        Set<String> minors = new TreeSet<>();
+        for (String version : window) {
+            minors.add(minor(version));
+        }
+        Set<String> retained = new TreeSet<>();
+        for (String version : captured) {
+            if (minors.contains(minor(version))) {
+                retained.add(version);
+            }
+        }
+        return retained;
+    }
+
+    private static String minor(String version) {
+        return version.substring(0, version.lastIndexOf('.'));
     }
 
     private static Set<String> capturedRuntimes(String line, Set<String> names) {
@@ -429,6 +485,9 @@ public final class BaselineTool {
         require(
                 capturedRuntimes(bundle).contains(version),
                 "The bundle was not read with this Flink version");
+        require(
+                runtimesInWindow(bundle).contains(version),
+                "The Flink minor has left the supported window");
         validateJava(line, Runtime.version().feature());
         require(
                 Files.isRegularFile(candidate) && candidate.toString().endsWith(".jar"),

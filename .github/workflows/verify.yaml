@@ -291,11 +291,14 @@ jobs:
         tag: [v1.0.0, v1.1.0]
         bundle: [flink2-pb3, flink2-pb4, flink1-pb3, flink1-pb4]
         # The JDKs that each retained bundle was read with; its Flink versions come from the bundle.
+        # A window move that leaves a bundle no Flink version in the window declares it in a later entry,
+        # such as {tag: v1.0.0, bundle: flink2-pb3, outside-window: true}, which overrides the added
+        # false; see the "Supported Flink minor window" update in docs/development.md.
         include:
-          - {bundle: flink2-pb3, jdk21: true}
-          - {bundle: flink2-pb4, jdk21: true}
-          - {bundle: flink1-pb3, jdk21: false}
-          - {bundle: flink1-pb4, jdk21: false}
+          - {bundle: flink2-pb3, jdk21: true, outside-window: false}
+          - {bundle: flink2-pb4, jdk21: true, outside-window: false}
+          - {bundle: flink1-pb3, jdk21: false, outside-window: false}
+          - {bundle: flink1-pb4, jdk21: false, outside-window: false}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -323,19 +326,24 @@ jobs:
           bundle: ${{ matrix.bundle }}
           output: ${{ runner.temp }}/${{ matrix.tag }}
       # A release captures at the runtimes of its tagged commit, which later pin updates leave behind.
-      # The candidate keeps the release build; only the upgrade and consumer runtimes follow the bundle.
+      # The candidate keeps the release build; only the upgrade and consumer runtimes follow the bundle,
+      # and only within the supported window, which the candidate's floor build supports.
       - name: Select the Flink versions that the retained bundle was read with
         id: runtimes
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
+          OUTSIDE_WINDOW: ${{ matrix.outside-window }}
         run: |
-          versions=()
-          for result in "$BUNDLE"/capture-*/result.properties; do
-            test -f "$result"
-            version=${result%/result.properties}
-            versions+=("${version##*/capture-}")
-          done
-          echo "flink=${versions[*]}" >> "$GITHUB_OUTPUT"
+          declaration=()
+          if [[ "$OUTSIDE_WINDOW" == true ]]; then
+            declaration=(--outside-window)
+          fi
+          # The recipe fails on an undeclared empty selection and on a declared bundle with a version.
+          flink=$(just baseline-window-runtimes "$BUNDLE" "${declaration[@]}")
+          if [[ -z "$flink" ]]; then
+            echo '::notice::Every Flink minor that the bundle was read with has left the supported window; only the API comparison runs, without state restores or compiled consumers'
+          fi
+          echo "flink=$flink" >> "$GITHUB_OUTPUT"
       # See "API compatibility gate" in docs/development.md.
       - name: Compare the annotated API with the published ${{ matrix.tag }} library
         env:
@@ -345,22 +353,24 @@ jobs:
           # The upgrade builds below clean target/; keep the compared candidate for every upgrade and consumer run.
           cp target/flink-datastream-protobuf-*-SNAPSHOT.jar "$RUNNER_TEMP/candidate.jar"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.runtimes.outputs.flink != ''
         with:
           distribution: temurin
           java-version: '17'
       # Maven resolves this build's dependencies; the bundle's own dependency tree stays unused.
       # The tests compiled at the bundle's runtime load the candidate instead of the classes compiled with them.
       - name: Restore the retained state with the candidate on JDK 17
+        if: steps.runtimes.outputs.flink != ''
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
           FLINK: ${{ steps.runtimes.outputs.flink }}
         run: |
-          test -n "$FLINK"
           for version in $FLINK; do
             just baseline-upgrade "$BUNDLE" "$version" "$RUNNER_TEMP/candidate.jar"
           done
       # The candidate built on JDK 21 with release 17 must load and run on JDK 17 for both artifact lines.
       - name: Run the retained compiled consumers on the candidate with JDK 17
+        if: steps.runtimes.outputs.flink != ''
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
           FLINK: ${{ steps.runtimes.outputs.flink }}
@@ -370,12 +380,12 @@ jobs:
             just baseline-consume "$BUNDLE" "$RUNNER_TEMP/candidate.jar" "$version" "$RUNNER_TEMP/consume-17-$version"
           done
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: matrix.jdk21
+        if: matrix.jdk21 && steps.runtimes.outputs.flink != ''
         with:
           distribution: temurin
           java-version: '21'
       - name: Restore the retained state and run the consumers again on JDK 21
-        if: matrix.jdk21
+        if: matrix.jdk21 && steps.runtimes.outputs.flink != ''
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
           FLINK: ${{ steps.runtimes.outputs.flink }}

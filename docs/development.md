@@ -60,6 +60,7 @@ mise x -- just --list
 | `just baseline-release-test` | Run the release assembly checks against synthetic bundles, including retrieval of the assembled assets |
 | `just baseline-upgrade <bundle> <version> [<candidate-jar>]` | Restore a verified bundle's retained state with the current library, or a candidate jar, and new-schema applications; see [restoring retained state](validation/development-baselines.md#restore-retained-state-with-the-current-library) |
 | `just api-compat <bundle>` | Build the candidate for the bundle's line with Protobuf 4 at the release floor or LTS, compare its annotated API with the retained library, and run the negative control |
+| `just baseline-window-runtimes <bundle> [--outside-window]` | Print the Flink versions that the bundle was read with and whose minor the supported window still contains; fail when there is none unless `--outside-window` declares it, and when a declared bundle still has one |
 | `just baseline-consume <bundle> <candidate-jar> <version> <output>` | Run the bundle's compiled consumers against a candidate jar without recompilation |
 | `just examples-verify <version> <major> <external-maven-repository> [<published-version>]` | Build/install the library, or resolve a published version from Maven Central, and verify the standalone consumer and Maven launch goals |
 | `just docs-javadoc <flink1\|flink2> <3\|4>` | Generate API documentation with full doclint and warnings as errors |
@@ -376,7 +377,8 @@ mise x -- just api-compat /tmp/baseline-<tag>/flink2-pb3
 mise x java@temurin-17 just -- just baseline-consume /tmp/baseline-<tag>/flink2-pb3 target/flink-datastream-protobuf-1.2.0-SNAPSHOT.jar 2.3.0 /tmp/consume-flink2-pb3-2.3.0
 ```
 
-`baseline-consume` accepts only a Flink version that the bundle was read with, one of its `capture-<version>` directories; the v1.0.0 and v1.1.0 2.x bundles were read with 2.2.1 and 2.3.0.
+`baseline-consume` accepts only a Flink version that the bundle was read with, one of its `capture-<version>` directories, whose minor the supported window still contains; `baseline-window-runtimes` prints those versions.
+The v1.0.0 and v1.1.0 2.x bundles were read with 2.2.1 and 2.3.0.
 
 `api-compat` first checks the bundle with the current tree's `BaselineTool`, so it does not execute code from the bundle.
 It reads the adapter line from the bundle manifest.
@@ -419,7 +421,7 @@ Build the candidate with the bundle's line and Protobuf 4 at the release floor o
 The selected Flink version is the consumer's runtime, not the candidate's compile version.
 The bundle is checked again afterwards, as for `baseline-read`.
 
-The `Retained` Verify jobs run both checks against each retained v1.0.0 and v1.1.0 bundle: `api-compat` compares the candidate with that release's published library of the bundle's line, and `baseline-consume` runs the bundle's compiled consumers on the candidate at each Flink version and JDK that the bundle was read with.
+The `Retained` Verify jobs run both checks against each retained v1.0.0 and v1.1.0 bundle: `api-compat` compares the candidate with that release's published library of the bundle's line, and `baseline-consume` runs the bundle's compiled consumers on the candidate at each Flink version and JDK that the bundle was read with, keeping only the Flink minors that the supported window still contains.
 Neither check publishes or uploads artifacts.
 When `flink-connector-parent` changes the japicmp version, confirm that a deliberate break still fails the baseline comparison and that the XML report attributes the gate reads are unchanged.
 
@@ -446,11 +448,11 @@ Use this sequence for a dependency update, including patch updates proposed by D
 | Flink 2.x floor | Change the default `flink.version` and `release.flink.floor` in `pom.xml`, the example and benchmark `floor` versions and the development-bundle `versions` in `.github/workflows/verify.yaml`, `examples/datastream/pom.xml`, `docs/content/docs/quickstart.md`, the accepted version in `benchmarks.just`, the `flink2` runtimes in `BaselineTool` and its test, and the `flink2` readers in `scripts/baseline-release.py`; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
 | Flink 2.x ceiling | Change `FLINK_CEILING` in `.github/workflows/verify.yaml` (keep it as a two-space-indented `env` entry of the form `FLINK_CEILING: 'x.y.z'`, with single quotes and no trailing comment; the `Dependency submission` workflow parses it after merge, the [upstream release check](#upstream-release-check) parses it weekly and in its Lint test on PRs, and `just gce-benchmark-test` requires the `flink2` ceiling in `benchmarks.just` to equal it), the development-bundle `versions` in the same workflow, the accepted version in `benchmarks.just`, the `flink2` runtimes in `BaselineTool` and its test, and the `flink2` readers in `scripts/baseline-release.py`; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
 | Flink 1.20 LTS | Change `flink.version` in the `flink1` profile and `release.flink.lts` in `pom.xml`, the example and benchmark `lts` versions and the development-bundle `versions` in `.github/workflows/verify.yaml`, `docs/content/docs/quickstart.md`, the accepted version in `benchmarks.just`, the `flink1` runtimes in `BaselineTool` and its test, and the `flink1` readers and negative controls in `scripts/baseline-release.py`; keep `flink.compat=flink1` on LTS commands; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
-| Supported Flink minor window | Review and advance floor/ceiling together under ADR-0003; check adapters and CI lanes. Dependabot does not advance Flink major/minor versions automatically. [Issue #252](https://github.com/flink-gcp/flink-datastream-protobuf/issues/252) decides which retained runtimes the `Retained` jobs keep once a minor leaves the window |
+| Supported Flink minor window | Review and advance floor/ceiling together under ADR-0003; check adapters and CI lanes. Dependabot does not advance Flink major/minor versions automatically. The `flink2` runtimes in `BaselineTool` also move the window of the `Retained` jobs, which drop each retained bundle's versions from a minor that has left it; run `just baseline-window-runtimes` on each retained `flink2` bundle and review the kept versions. A bundle left with none fails its job until the same change adds `{tag: <tag>, bundle: <bundle>, outside-window: true}` to the `retained-baseline` matrix `include` in `.github/workflows/verify.yaml`, which keeps its API comparison |
 
 A Flink pin update leaves retained bundles on the versions that their capture read them with.
-The `Retained` Verify jobs take those versions from each bundle's capture results, and `baseline-upgrade` and `baseline-consume` refuse any other version.
-The candidate that those jobs build follows the new pin, because `api-compat` builds it at the release floor or LTS, so they run the new floor or LTS build on the runtimes that each bundle was read with.
+The `Retained` Verify jobs take those versions from each bundle's capture results through `baseline-window-runtimes`, and `baseline-upgrade` and `baseline-consume` refuse any other version.
+The candidate that those jobs build follows the new pin, because `api-compat` builds it at the release floor or LTS, so they run the new floor or LTS build on the runtimes that each bundle was read with and that the window still contains.
 A Protobuf pin update likewise leaves each retained bundle on the protobuf-java and protoc version that its manifest records: `baseline-upgrade` and `baseline-consume` select that version.
 Only the candidate jar that `api-compat` builds uses a current pin, and it always builds with the Protobuf 4 pin, so the `Retained` jobs do not exercise a new Protobuf 3 pin.
 

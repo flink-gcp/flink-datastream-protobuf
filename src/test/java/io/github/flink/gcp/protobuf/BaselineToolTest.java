@@ -22,6 +22,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,6 +34,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -309,6 +312,105 @@ class BaselineToolTest {
                                         }))
                 .hasMessageContaining("The bundle was not read with this Flink version");
         assertThat(output).doesNotExist();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // The current window keeps both minors of a bundle read with 2.2 and 2.3.
+        "2.2.1 2.3.0, 2.2.2 2.3.1, 2.2.1 2.3.0",
+        // A window move to 2.3/2.4 keeps the 2.3 patch that the bundle was read with.
+        "2.2.1 2.3.0, 2.3.1 2.4.0, 2.3.0",
+        // A move past both minors, in one step or two, keeps none.
+        "2.2.1 2.3.0, 2.4.0 2.5.0, ''",
+        "1.20.5, 1.20.6, 1.20.5",
+        "1.20.4 1.20.5, 1.20.6, 1.20.4 1.20.5"
+    })
+    void keepsTheCapturedRuntimesWhoseMinorIsInTheWindow(
+            String captured, String window, String kept) {
+        assertThat(
+                        BaselineTool.runtimesInWindow(
+                                Set.of(captured.split(" ")), List.of(window.split(" "))))
+                .containsExactlyElementsOf(versions(kept));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // The expected versions follow the current 2.2/2.3 window and 1.20 LTS of runtimes().
+        "flink2, 2.1.4 2.2.1, 2.2.1",
+        "flink2, 2.0.1 2.1.4, ''",
+        "flink1, 1.20.4 1.20.5, 1.20.4 1.20.5"
+    })
+    void selectsOnlyTheRuntimesOfACheckedBundleThatTheWindowSupports(
+            String line, String captured, String kept) throws Exception {
+        Path bundle = complete(line, versions(captured), "3", "", Map.of(), false);
+        // A minor that has left the window does not make the bundle invalid.
+        BaselineTool.check(bundle);
+        assertThat(BaselineTool.runtimesInWindow(bundle)).containsExactlyElementsOf(versions(kept));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "2.1.4 2.2.1, false, 2.2.1, ''",
+        "2.1.4 2.2.1 2.3.0, false, '2.2.1 2.3.0', ''",
+        "2.0.1 2.1.4, true, '', ''",
+        "2.0.1 2.1.4, false, '', No Flink version that the bundle was read with is in the"
+                + " supported window",
+        "2.1.4 2.2.1, true, '', 'The bundle is declared outside the window, which still contains"
+                + " [2.2.1]'"
+    })
+    void printsTheWindowRuntimesForTheRetainedChecks(
+            String captured, boolean outsideWindow, String printed, String failure)
+            throws Exception {
+        Path bundle = complete("flink2", versions(captured), "3", "", Map.of(), false);
+        List<String> arguments = new ArrayList<>(List.of("window-runtimes", bundle.toString()));
+        if (outsideWindow) {
+            arguments.add("--outside-window");
+        }
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        PrintStream original = System.out;
+        System.setOut(new PrintStream(bytes, true, StandardCharsets.UTF_8));
+        try {
+            if (failure.isEmpty()) {
+                BaselineTool.main(arguments.toArray(String[]::new));
+            } else {
+                assertThatThrownBy(() -> BaselineTool.main(arguments.toArray(String[]::new)))
+                        .hasMessageContaining(failure);
+            }
+        } finally {
+            System.setOut(original);
+        }
+        // The workflow reads space-separated versions, or an empty line, from standard output.
+        assertThat(bytes.toString(StandardCharsets.UTF_8))
+                .isEqualTo(failure.isEmpty() ? printed + System.lineSeparator() : "");
+    }
+
+    @Test
+    void consumeRefusesAFlinkMinorThatHasLeftTheWindow() throws Exception {
+        Path bundle = complete("flink2", List.of("2.1.4", "2.2.1"), "3", "", Map.of(), false);
+        Path output = temporary.resolve("consume");
+        assertThatThrownBy(() -> consume(bundle, "library.jar", "2.1.4", output))
+                .hasMessageContaining("The Flink minor has left the supported window");
+        // An earlier patch of a minor in the window passes the selection and reaches the
+        // candidate check.
+        assertThatThrownBy(() -> consume(bundle, "manifest.properties", "2.2.1", output))
+                .hasMessageContaining("Missing candidate library jar");
+        assertThat(output).doesNotExist();
+    }
+
+    private static void consume(Path bundle, String candidate, String version, Path output)
+            throws Exception {
+        BaselineTool.main(
+                new String[] {
+                    "consume",
+                    bundle.toString(),
+                    bundle.resolve(candidate).toString(),
+                    version,
+                    output.toString()
+                });
+    }
+
+    private static List<String> versions(String list) {
+        return list.isEmpty() ? List.of() : List.of(list.split(" "));
     }
 
     @ParameterizedTest

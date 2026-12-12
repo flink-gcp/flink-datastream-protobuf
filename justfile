@@ -111,6 +111,12 @@ baseline-upgrade bundle version candidate="":
         "-Dprotobuf.test.retained.bundle=$bundle" -Dtest.excluded.groups= ${candidate:+"-Dtest.production.classes=$candidate"} \
         -Dtest=RetainedBaselineUpgradeITCase test
 
+# Print the Flink versions that a retained bundle was read with and whose minor the supported window still contains.
+# A bundle with none fails unless --outside-window declares it, and a declared bundle with a version fails.
+[positional-arguments]
+baseline-window-runtimes bundle *args:
+    java src/test/java/io/github/flink/gcp/protobuf/BaselineTool.java window-runtimes "$@"
+
 # Run a retained bundle's compiled consumers against a candidate library without recompiling them.
 [positional-arguments]
 baseline-consume bundle candidate version output:

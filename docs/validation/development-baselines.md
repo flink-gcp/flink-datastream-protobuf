@@ -290,7 +290,8 @@ A restored archive that is missing or fails verification fails the job without r
 The job does not fall back to a fresh download, so a corrupt or replaced entry stays visible instead of being bypassed.
 The `GITHUB_TOKEN` with `contents: read` is sufficient for the download.
 
-The `Retained` Verify jobs use this action, one job per retained release and bundle, to fetch the retained v1.0.0 or v1.1.0 bundle, run `api-compat` once against that release's published library of its line on JDK 21, which also builds the candidate jar at the release floor or LTS, and run `baseline-upgrade` and `baseline-consume` with that jar at each Flink version that the bundle was read with, which the job takes from the bundle's capture results, on JDK 17 and, for the 2.x bundles, again on JDK 21.
+The `Retained` Verify jobs use this action, one job per retained release and bundle, to fetch the retained v1.0.0 or v1.1.0 bundle, run `api-compat` once against that release's published library of its line on JDK 21, which also builds the candidate jar at the release floor or LTS, and run `baseline-upgrade` and `baseline-consume` with that jar at each Flink version that the bundle was read with and whose minor the supported window still contains, which the job takes from the bundle's capture results through `baseline-window-runtimes`, on JDK 17 and, for the 2.x bundles, again on JDK 21.
+A bundle left with no such version runs only the API comparison once the change that moves the window declares it, as the [version-update procedure](../development.md#updating-protobuf-schemas-or-flink) describes.
 The current library does not read the state of the retained 0.x bundles, so no job fetches them.
 
 ## Restore retained state with the current library
@@ -309,7 +310,7 @@ With a third argument, the recipe copies that candidate jar to a new temporary d
 Before restoring, the test applies the `RuntimeCompatibilityTest` checks, which require the library classes to come from that copy and the Flink and Protobuf runtimes to be the selected ones.
 The `Retained` jobs pass the jar that `api-compat` built.
 The recipe cannot tell which artifact line or Flink version a jar was compiled for, so pass a jar built for the bundle's line.
-The test refuses a Protobuf runtime other than the one that wrote the bundle and a Flink version that the bundle was not read with, so each run keeps the gencode/runtime pair and the Flink version fixed and changes only the library and the application schema.
+The test refuses a Protobuf runtime other than the one that wrote the bundle and a Flink version that the bundle was not read with or whose minor has left the supported window, so each run keeps the gencode/runtime pair and the Flink version fixed and changes only the library and the application schema.
 It also requires the current `original` and `changed` application descriptors, and from format 2 the `enum-original` and `enum-added` ones, to be byte-identical to the bundle's schemas, which makes the restore with the writer's schema the unchanged-schema control.
 
 For each backend, setting budget, and archive kind (the canonical savepoint and the full checkpoint), the test requires the state identity recorded in `state.properties` and restores the archive with the writer's recorded settings into the [runtime schemas](runtime-recovery.md#schema-changes) that differ from the retained writer:
