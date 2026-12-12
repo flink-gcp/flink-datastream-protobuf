@@ -273,6 +273,7 @@ The [sizing-allocation report](validation/serializer-sizing-allocation.md) measu
 The [generated-size report](validation/serializer-generated-size.md) measures the generated-size path against the traversal alone.
 The [large-read report](validation/serializer-large-read.md) measures the aliased large-frame read against the streamed one.
 The [large-write report](validation/serializer-large-write.md) measures the reused large-frame coded stream against one created for each record.
+The [generated-message allocation report](validation/serializer-generated-write.md) measures generated-message and DynamicMessage allocation on Protobuf 4.36.2 and 4.37.0.
 These tests do not establish checkpoint/savepoint recovery or packaged-artifact compatibility across runtime majors.
 
 `snapshotConfiguration()` returns an internal version-1 `ProtobufGeneratedSerializerSnapshot` for generated messages and a version-1 `ProtobufDynamicSerializerSnapshot` for DynamicMessage values.
@@ -318,6 +319,7 @@ Paths below are relative to the repository root.
 | `docs/validation/data/serializer-generated-size-v0.2.0/` | Paired native/Chill measurements of the #112 generated-size change with GCE run records | The [data inventory](validation/data/serializer-generated-size-v0.2.0/README.md) records checksums and how to reconstruct each measured tree; replacements require the [evidence-retention review](#retaining-diagnostic-evidence) |
 | `docs/validation/data/serializer-large-read-v0.2.0/` | Paired native/Chill measurements of the #113 large-frame read change with GCE run records | The [data inventory](validation/data/serializer-large-read-v0.2.0/README.md) records checksums and how to reconstruct each measured tree; replacements require the [evidence-retention review](#retaining-diagnostic-evidence) |
 | `docs/validation/data/serializer-large-write-v1.1.0/` | Paired native/Chill measurements of the #176 large-frame write change with GCE run records | The [data inventory](validation/data/serializer-large-write-v1.1.0/README.md) records checksums and how to reconstruct each measured tree; replacements require the [evidence-retention review](#retaining-diagnostic-evidence) |
+| `docs/validation/data/serializer-generated-write-v1.2.0/` | Long measurements of the Protobuf 4 pin at 4.36.2 and 4.37.0 on one VM with GCE run records | The [data inventory](validation/data/serializer-generated-write-v1.2.0/README.md) records checksums and how to reconstruct each measured tree; replacements require the [evidence-retention review](#retaining-diagnostic-evidence) |
 | `docs/validation/data/gce-placement-calibration-v0.2.0/` | Paired native/Chill measurements of one unchanged tree on three VMs per profile, two runs each, with GCE run records | The [data inventory](validation/data/gce-placement-calibration-v0.2.0/README.md) records checksums, VM placement, and the measured commit; replacements require the [evidence-retention review](#retaining-diagnostic-evidence) |
 
 `runtime-app` is test application code, not another Maven module or a collection of JUnit tests.

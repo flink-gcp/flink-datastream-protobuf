@@ -234,7 +234,7 @@ Native large serialization takes 0.34 times Chill's time, but 1.08 to 1.10 times
 Generated-message `serialize` allocates 96 B/op more than DynamicMessage `serialize` of the same content in the scalar, text, and nested workloads of both profiles.
 The allocation profile recorded in [#175](https://github.com/flink-gcp/flink-datastream-protobuf/issues/175) attributes the difference to the code that protoc 4.36.2 and 3.25.9 generate for the map field `attributes`, which these workloads leave empty.
 That code iterates the empty map on every `writeTo` call and allocates the entry-set and iterator wrappers for it, while a DynamicMessage holds no value for an empty map field.
-Protoc 4.37.0-RC1 generates code that skips empty map fields ([protocolbuffers/protobuf#29660](https://github.com/protocolbuffers/protobuf/issues/29660)); this report does not measure that code, and [#200](https://github.com/flink-gcp/flink-datastream-protobuf/issues/200) tracks the measurement.
+Protoc 4.37.0-RC1 generates code that skips empty map fields ([protocolbuffers/protobuf#29660](https://github.com/protocolbuffers/protobuf/issues/29660)); this report does not measure that code, and the [generated-message allocation report](serializer-generated-write.md) measures it on JDK 21 for [#200](https://github.com/flink-gcp/flink-datastream-protobuf/issues/200).
 
 ## DynamicMessage lanes
 
@@ -291,7 +291,7 @@ Values with descriptors from another instance thus show no measurable cost from 
 - On Protobuf 4.36.2, every Protobuf lane allocates an additional amount per string field when writing.
 - Protobuf 3 text write cells stay bimodal across forks, which leaves one of them inconclusive ([#178](https://github.com/flink-gcp/flink-datastream-protobuf/issues/178)).
 - DynamicMessage decoding costs 5.3 to 6.3 times generated decoding for small records, which applications choosing DynamicMessage pay to protobuf-java's parser.
-- [#176](https://github.com/flink-gcp/flink-datastream-protobuf/issues/176) tracks the library's large-record allocation above and [#177](https://github.com/flink-gcp/flink-datastream-protobuf/issues/177) the measured jar, both for 1.1.0; the generated-message write allocation comes from protoc's generated code, and [#200](https://github.com/flink-gcp/flink-datastream-protobuf/issues/200) waits for a release that changes it.
+- [#176](https://github.com/flink-gcp/flink-datastream-protobuf/issues/176) tracks the library's large-record allocation above and [#177](https://github.com/flink-gcp/flink-datastream-protobuf/issues/177) the measured jar, both for 1.1.0; the generated-message write allocation comes from protoc's generated code, and the [generated-message allocation report](serializer-generated-write.md) measures the release that changes it for [#200](https://github.com/flink-gcp/flink-datastream-protobuf/issues/200).
 
 No cell misses the tolerance, and the only encoding ratio above its 0.1.0 estimate, Protobuf 3 large `buildAndSerialize`, rose from 0.631 to 0.649 across the host and runtime changes listed above.
 The measurements therefore show no material regression and raise no performance objection to releasing this candidate as 1.0.0.
