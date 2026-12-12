@@ -323,6 +323,7 @@ jobs:
           bundle: ${{ matrix.bundle }}
           output: ${{ runner.temp }}/${{ matrix.tag }}
       # A release captures at the runtimes of its tagged commit, which later pin updates leave behind.
+      # The candidate keeps the release build; only the upgrade and consumer runtimes follow the bundle.
       - name: Select the Flink versions that the retained bundle was read with
         id: runtimes
         env:
@@ -341,21 +342,22 @@ jobs:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
         run: |
           just api-compat "$BUNDLE"
-          # The upgrade builds below clean target/; keep the compared candidate for every consumer run.
+          # The upgrade builds below clean target/; keep the compared candidate for every upgrade and consumer run.
           cp target/flink-datastream-protobuf-*-SNAPSHOT.jar "$RUNNER_TEMP/candidate.jar"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
       # Maven resolves this build's dependencies; the bundle's own dependency tree stays unused.
-      - name: Restore the retained state with the current library on JDK 17
+      # The tests compiled at the bundle's runtime load the candidate instead of the classes compiled with them.
+      - name: Restore the retained state with the candidate on JDK 17
         env:
           BUNDLE: ${{ steps.fetch.outputs.bundle }}
           FLINK: ${{ steps.runtimes.outputs.flink }}
         run: |
           test -n "$FLINK"
           for version in $FLINK; do
-            just baseline-upgrade "$BUNDLE" "$version"
+            just baseline-upgrade "$BUNDLE" "$version" "$RUNNER_TEMP/candidate.jar"
           done
       # The candidate built on JDK 21 with release 17 must load and run on JDK 17 for both artifact lines.
       - name: Run the retained compiled consumers on the candidate with JDK 17
@@ -379,7 +381,7 @@ jobs:
           FLINK: ${{ steps.runtimes.outputs.flink }}
         run: |
           for version in $FLINK; do
-            just baseline-upgrade "$BUNDLE" "$version"
+            just baseline-upgrade "$BUNDLE" "$version" "$RUNNER_TEMP/candidate.jar"
             just baseline-consume "$BUNDLE" "$RUNNER_TEMP/candidate.jar" "$version" "$RUNNER_TEMP/consume-21-$version"
           done
       - name: Show failed consumer logs

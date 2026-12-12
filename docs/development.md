@@ -58,8 +58,8 @@ mise x -- just --list
 | `just baseline-fetch-test` | Run the retrieval checks against synthetic releases without network access |
 | `just baseline-release read\|review\|assemble\|verify ...` | Read, review, assemble, and verify the retained bundles of a milestone pre-release or a published release; see [publishing a milestone baseline](validation/development-baselines.md#publish-a-milestone-baseline) and [retaining a published release](validation/development-baselines.md#retain-a-published-release) |
 | `just baseline-release-test` | Run the release assembly checks against synthetic bundles, including retrieval of the assembled assets |
-| `just baseline-upgrade <bundle> <version>` | Restore a verified bundle's retained state with the current library and new-schema applications; see [restoring retained state](validation/development-baselines.md#restore-retained-state-with-the-current-library) |
-| `just api-compat <bundle>` | Build the candidate for the bundle's line with Protobuf 4, compare its annotated API with the retained library, and run the negative control |
+| `just baseline-upgrade <bundle> <version> [<candidate-jar>]` | Restore a verified bundle's retained state with the current library, or a candidate jar, and new-schema applications; see [restoring retained state](validation/development-baselines.md#restore-retained-state-with-the-current-library) |
+| `just api-compat <bundle>` | Build the candidate for the bundle's line with Protobuf 4 at the release floor or LTS, compare its annotated API with the retained library, and run the negative control |
 | `just baseline-consume <bundle> <candidate-jar> <version> <output>` | Run the bundle's compiled consumers against a candidate jar without recompilation |
 | `just examples-verify <version> <major> <external-maven-repository> [<published-version>]` | Build/install the library, or resolve a published version from Maven Central, and verify the standalone consumer and Maven launch goals |
 | `just docs-javadoc <flink1\|flink2> <3\|4>` | Generate API documentation with full doclint and warnings as errors |
@@ -362,7 +362,7 @@ Those of the published 1.1.0 artifacts, captured from source revision `296a2e7ea
 Retrieve them with `baseline-fetch` locally or the `.github/actions/baseline-fetch` action in CI, as described in [retrieving the retained baseline](validation/development-baselines.md#retrieve-the-retained-baseline).
 `baseline-upgrade` restores a bundle's state with the current library and applications, resolving this build's dependencies instead of the retained ones.
 The `Retained` Verify jobs run these commands on the retained v1.0.0 and v1.1.0 bundles, one job per release and bundle.
-They build the compared candidate on JDK 21, as the release does, and run the retained compiled consumers against it on JDK 17; [retrieving the retained baseline](validation/development-baselines.md#retrieve-the-retained-baseline) lists each job's JDKs.
+They build the compared candidate as the release does, on JDK 21 at the release floor or LTS, and restore the retained state and run the retained compiled consumers with it on JDK 17; [retrieving the retained baseline](validation/development-baselines.md#retrieve-the-retained-baseline) lists each job's JDKs.
 
 ### API compatibility gate
 
@@ -379,8 +379,11 @@ mise x java@temurin-17 just -- just baseline-consume /tmp/baseline-<tag>/flink2-
 `baseline-consume` accepts only a Flink version that the bundle was read with, one of its `capture-<version>` directories; the v1.0.0 and v1.1.0 2.x bundles were read with 2.2.1 and 2.3.0.
 
 `api-compat` first checks the bundle with the current tree's `BaselineTool`, so it does not execute code from the bundle.
-It reads the adapter line and compile Flink version from the bundle manifest.
-It then runs a clean `verify` with tests skipped and the `api-compat` profile, selecting `-Pprotobuf4`, the build baseline that ADR-0001 sets for releases, and the same `-Dflink.compat` and `-Dflink.version` as the retained library.
+It reads the adapter line from the bundle manifest.
+It then runs a clean `verify` with tests skipped and the `api-compat` profile, selecting `-Pprotobuf4`, the build baseline that ADR-0001 sets for releases, and the bundle's `-Dflink.compat`.
+Like `release-stage`, it leaves `flink.version` at the line's default, so the candidate is compiled at the release floor or LTS rather than at the retained library's compile version, which the manifest keeps as `compile.flink` for provenance only; [ADR-0003](adr/0003-flink-version-compatibility.md#state-and-release-acceptance) records the decision.
+The `release-rehearsal` Verify job's release-line guard fails when that default and `release.flink.floor` or `release.flink.lts` disagree.
+japicmp resolves the external types of both jars against this build's dependencies, so it reads the retained library against the current Flink pin; a Flink superclass or interface of a compared type that the pin no longer provides fails the comparison as a missing class.
 
 The profile uses the japicmp-maven-plugin version managed by `flink-connector-parent` but replaces the parent's configuration, which compares `org.apache.flink` coordinates and covers `@Public` only.
 The comparison covers public and protected members of types annotated `@Public` or `@PublicEvolving` and of their nested types, excluding elements annotated `@Internal`.
@@ -412,7 +415,8 @@ It pins protobuf-java to the bundle's version, because the retained instruments 
 It copies the candidate and the bundle manifest into `candidate/` in the output, where the retained instruments look for the library.
 The retained consumer records the hash of the jar it loaded, and the transport and legacy instruments assert that the library classes come from that copy.
 The results record the candidate and baseline hashes, the baseline source revision, and the revision and cleanliness of the checkout that ran the command; the candidate jar itself carries no source revision, so that checkout identifies the candidate only when it also built the jar, as in CI.
-Build the candidate with the bundle's line and Protobuf 4, as `api-compat` does, so that the consumers of a Protobuf 3 bundle run a release-shaped jar on their Protobuf 3 runtime; the command cannot tell which adapter a jar was compiled for.
+Build the candidate with the bundle's line and Protobuf 4 at the release floor or LTS, as `api-compat` does, so that the consumers of a Protobuf 3 bundle run a release-shaped jar on their Protobuf 3 runtime; the command cannot tell which adapter or Flink version a jar was compiled for.
+The selected Flink version is the consumer's runtime, not the candidate's compile version.
 The bundle is checked again afterwards, as for `baseline-read`.
 
 The `Retained` Verify jobs run both checks against each retained v1.0.0 and v1.1.0 bundle: `api-compat` compares the candidate with that release's published library of the bundle's line, and `baseline-consume` runs the bundle's compiled consumers on the candidate at each Flink version and JDK that the bundle was read with.
@@ -442,10 +446,11 @@ Use this sequence for a dependency update, including patch updates proposed by D
 | Flink 2.x floor | Change the default `flink.version` and `release.flink.floor` in `pom.xml`, the example and benchmark `floor` versions and the development-bundle `versions` in `.github/workflows/verify.yaml`, `examples/datastream/pom.xml`, `docs/content/docs/quickstart.md`, the accepted version in `benchmarks.just`, the `flink2` runtimes in `BaselineTool` and its test, and the `flink2` readers in `scripts/baseline-release.py`; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
 | Flink 2.x ceiling | Change `FLINK_CEILING` in `.github/workflows/verify.yaml` (keep it as a two-space-indented `env` entry of the form `FLINK_CEILING: 'x.y.z'`, with single quotes and no trailing comment; the `Dependency submission` workflow parses it after merge, and the [upstream release check](#upstream-release-check) parses it weekly and in its Lint test on PRs), the development-bundle `versions` in the same workflow, the accepted version in `benchmarks.just`, the default `flinkVersion` in `scripts/gce-benchmark.py`, the `flink2` runtimes in `BaselineTool` and its test, and the `flink2` readers in `scripts/baseline-release.py`; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
 | Flink 1.20 LTS | Change `flink.version` in the `flink1` profile and `release.flink.lts` in `pom.xml`, the example and benchmark `lts` versions and the development-bundle `versions` in `.github/workflows/verify.yaml`, `docs/content/docs/quickstart.md`, the accepted version in `benchmarks.just`, the `flink1` runtimes in `BaselineTool` and its test, and the `flink1` readers and negative controls in `scripts/baseline-release.py`; keep `flink.compat=flink1` on LTS commands; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
-| Supported Flink minor window | Review and advance floor/ceiling together under ADR-0003; check adapters and CI lanes. Dependabot does not advance Flink major/minor versions automatically |
+| Supported Flink minor window | Review and advance floor/ceiling together under ADR-0003; check adapters and CI lanes. Dependabot does not advance Flink major/minor versions automatically. [Issue #252](https://github.com/flink-gcp/flink-datastream-protobuf/issues/252) decides which retained runtimes the `Retained` jobs keep once a minor leaves the window |
 
 A Flink pin update leaves retained bundles on the versions that their capture read them with.
 The `Retained` Verify jobs take those versions from each bundle's capture results, and `baseline-upgrade` and `baseline-consume` refuse any other version.
+The candidate that those jobs build follows the new pin, because `api-compat` builds it at the release floor or LTS, so they run the new floor or LTS build on the runtimes that each bundle was read with.
 
 Dependabot scans the root Maven project and the standalone example in `examples/datastream`, whose plugin and dependency pins are explicit rather than inherited.
 `DocumentationExamplesTest` fails a pull request that moves `flink.version` or `protobuf.version` in only one of the two POMs; make the matching change on the same branch.

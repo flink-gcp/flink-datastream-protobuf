@@ -45,7 +45,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * the bundle that the same build captured; a bundle retained from a published release exercises the
  * forward-restore contract from that release. The bundle's dependency jars and retained library are
  * not used: Maven resolves this build's dependencies, so the test executes no retained code and
- * reads only retained data.
+ * reads only retained data. A candidate jar passed to the recipe replaces the classes that this
+ * build compiles.
  */
 @Tag("retained-baseline")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -78,6 +79,10 @@ class RetainedBaselineUpgradeITCase {
         assertThat(BaselineTool.capturedRuntimes(bundle))
                 .as("Select a Flink runtime that the bundle was read with")
                 .contains(version);
+        // The recipe can replace the compiled library with a candidate jar; restore with that jar.
+        new RuntimeCompatibilityTest().loadsTheRequestedFlinkRuntime();
+        new RuntimeCompatibilityTest().loadsProductionCodeFromTheConfiguredDirectoryOrJar();
+        new RuntimeCompatibilityTest().loadsTheRequestedProtobufRuntime();
         format = manifest.getProperty("format.version", "");
         fixtures = bundle.resolve("fixtures/" + version);
         assertThat(fixtures).isDirectory();

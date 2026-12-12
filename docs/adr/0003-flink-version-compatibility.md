@@ -27,6 +27,7 @@ limitations under the License.
 - Unchanged-jar check amended: 2026-10-30, [issue #141](https://github.com/flink-gcp/flink-datastream-protobuf/issues/141)
 - Release discovery amended: 2026-10-31, [issue #142](https://github.com/flink-gcp/flink-datastream-protobuf/issues/142)
 - Release build on JDK 21 amended: 2026-11-10, [issue #214](https://github.com/flink-gcp/flink-datastream-protobuf/issues/214)
+- Retained checks of a release-shaped candidate amended: 2026-12-12, [issue #248](https://github.com/flink-gcp/flink-datastream-protobuf/issues/248)
 - Current instructions: [Development](../development.md)
 
 ## Context
@@ -98,6 +99,9 @@ The two publications are not transactional, so the release workflow must record 
 
 Source and binary compatibility do not imply saved-state compatibility across Flink versions.
 Library-only upgrade fixtures keep the Flink version fixed and use the matching artifact line.
+The checks against bundles retained from earlier releases build the candidate as the release is built, at the line's release Flink version, the 2.x floor or the pinned 1.20 version, and use that jar for the API comparison, the retained compiled consumers, and the state restores.
+A retained bundle keeps the Flink version that compiled its library only as provenance.
+The consumers and restores still run at each Flink version that the bundle was read with, so after a pin update the candidate runs on the earlier patch; which of those runtimes the checks keep once a minor leaves the supported window is decided in [issue #252](https://github.com/flink-gcp/flink-datastream-protobuf/issues/252).
 Cross-Flink-minor or cross-major savepoint upgrades require a separately declared path and fixtures proving restored values and continued processing; no such path is claimed here.
 Versioned descriptor snapshots replace the intermediate `snapshotConfiguration()` failure.
 All claimed runtime restore paths must still be verified before 1.0.0 publication.
@@ -113,3 +117,4 @@ The policy follows flink-connector-gcp at commit `40967023bcd27adbd81b7c659207d6
 Separate branches or modules would duplicate the shared serializer before there is enough incompatible code to justify them.
 A single jar promised across Flink majors would claim more than the source-build checks establish.
 Compiling only against the newest 2.x minor would permit accidental use of APIs absent from the older supported runtime.
+Building the candidate for the retained checks at a bundle's compile Flink version would keep the Flink dependency fixed between the two compared jars, but after a pin update it would check a jar that no release publishes: a Flink update that changes the compiled class files, such as a bridge method that a Flink superclass's generic signature produces, would reach users without reaching the comparison.

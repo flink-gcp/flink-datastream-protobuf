@@ -190,6 +190,7 @@ The retained compiled consumers also run against the candidate without recompila
 0.3.0 retained those checks and extended them to the fixed 0.2.0 development baseline under ADR-0001's 0.x policy.
 The [1.0.0 format restart](0001-native-protobuf-type-integration.md#compatibility-policy-before-100) ends the 0.x checks: CI no longer runs them against the 0.x bundles, and the same restore, API, and consumer checks apply to bundles retained from published releases, starting with 1.0.0.
 Until a release is retained, CI runs these checks on the development bundle that the same build captures, so that they keep working.
+[ADR-0003](0003-flink-version-compatibility.md) builds the candidate for these checks as the release is built, at the line's release Flink version, and restores the retained state with it.
 Intentional API or state breaks require explicit release notes, upgrade guidance and a reviewed compatibility record; tests must prove supported paths and rejection of unsupported state.
 Undocumented regressions and failures of claimed supported paths block milestone completion and eventual publication.
 The public API and supported forward-restore contract stabilize at 1.0.0; [ADR-0005](0005-descriptor-bound-dynamic-messages.md) selects the DynamicMessage implementation structure.
