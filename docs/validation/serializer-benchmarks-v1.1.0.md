@@ -321,7 +321,7 @@ Values with descriptors from another instance thus show no consistent cost from 
 - On Protobuf 4.36.2, every Protobuf lane allocates an additional amount per string field when writing.
 - The pinned Protobuf 3 text write cells describe one compilation, and the Chill lane reaches the slow one far more often without the pin.
 - DynamicMessage decoding costs 2.4 to 3.2 times generated decoding for small records, which applications choosing DynamicMessage pay to protobuf-java's parser.
-- The 96 B/op that the 1.0.0 report attributed to protoc's generated code for empty map fields is not allocated in this run, and this report does not examine whether the JDK accounts for that; [#200](https://github.com/flink-gcp/flink-datastream-protobuf/issues/200) still waits for a protobuf-java release with the generated-code change.
+- The 96 B/op that the 1.0.0 report attributed to protoc's generated code for empty map fields is not allocated in this run, and this report does not examine whether the JDK accounts for that; the [generated-message allocation report](serializer-generated-write.md) measures the protobuf-java release with the generated-code change for [#200](https://github.com/flink-gcp/flink-datastream-protobuf/issues/200).
 
 No cell misses or leaves the tolerance undecided, and no ratio of a non-copy cell rose by more than 0.077 apart from the pinned Protobuf 3 text write cells, whose compilation and JDK both changed.
 The measurements therefore show no material regression and raise no performance objection to releasing this candidate as 1.1.0.
