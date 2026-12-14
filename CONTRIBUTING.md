@@ -40,6 +40,25 @@ Write commit messages, PR text, documentation, code comments, and Javadoc in Eng
 Preserve third-party license headers and update NOTICE when adapting third-party material.
 After the maintainer confirms a merge and requests cleanup, remove only that PR's verified worktree and branch.
 
+## AI-assisted contributions
+
+Using an AI model is optional, and a commit written without one needs no marker.
+A commit that a model wrote or helped write names that model and its version in a trailer, and any of three common forms is accepted:
+
+```text
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Generated-by: Claude Opus 5.5
+Assisted-by: GPT-5.4
+```
+
+`Co-Authored-By` lists the model as a co-author on GitHub; a contributor who does not want that writes `Generated-by` or `Assisted-by` instead.
+A bare `AI` or a tool name alone does not say which model produced the change, so it does not count as disclosure.
+Squashing a branch rewrites its commit message, so copy these trailers into the squashed commit's message.
+
+Maintainers may close without review a pull request that, in their judgement, appears to be AI-generated and carries no such trailer.
+No check enforces the trailer; review is where an undisclosed contribution shows.
+Disclosure does not oblige a maintainer's review either: a pull request whose author cannot explain the change or answer review comments in their own words may be closed too.
+
 ## Design records
 
 An ADR records a settled design choice whose rationale would otherwise be lost.
