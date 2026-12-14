@@ -64,6 +64,7 @@ Run Flink 1.20, `binary-compat`, and `baseline-capture` under `mise x java@temur
 - Keep current behavior in user documentation, decisions and alternatives in ADRs, and imperative development rules here or in skills.
 - Update documentation with behavior/API changes. Distinguish planned behavior from measured behavior; support claims with pinned source or tests.
 - Write commits, PR text, docs, comments, and Javadoc in English. Use the english-tech-writing skill when available.
+- A commit an agent wrote or helped write names the model and its version in a `Co-Authored-By`, `Generated-by`, or `Assisted-by` trailer, never a bare `AI` or a tool name; a squash copies those trailers from the commits it folds into its message.
 - Use Apache-2.0 headers with `The flink-gcp authors`; preserve third-party holders and provenance.
 - Create temporary automation outside the repository. Never commit local scripts, credentials, personal memory, or generated artifacts.
 
