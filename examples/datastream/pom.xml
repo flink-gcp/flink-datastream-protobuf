@@ -43,7 +43,7 @@ limitations under the License.
         <finalName>example-job</finalName>
         <plugins>
             <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.16.0</version></plugin>
-            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.6.1</version><configuration>
+            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.7.0</version><configuration>
                 <reuseForks>false</reuseForks><failIfNoTests>true</failIfNoTests>
                 <systemPropertyVariables><org.slf4j.simpleLogger.defaultLogLevel>error</org.slf4j.simpleLogger.defaultLogLevel></systemPropertyVariables>
             </configuration></plugin>
