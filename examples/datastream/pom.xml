@@ -47,7 +47,7 @@ limitations under the License.
                 <reuseForks>false</reuseForks><failIfNoTests>true</failIfNoTests>
                 <systemPropertyVariables><org.slf4j.simpleLogger.defaultLogLevel>error</org.slf4j.simpleLogger.defaultLogLevel></systemPropertyVariables>
             </configuration></plugin>
-            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId><version>3.6.1</version>
+            <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId><version>3.7.0</version>
                 <configuration><reuseForks>false</reuseForks><failIfNoTests>true</failIfNoTests></configuration>
                 <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
             </plugin>
