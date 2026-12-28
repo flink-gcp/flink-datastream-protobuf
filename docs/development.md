@@ -18,7 +18,7 @@ limitations under the License.
 
 ## Toolchain
 
-The Maven Wrapper pins Maven 3.10.2; all Maven recipes in just invoke the wrapper.
+The Maven Wrapper pins Maven 3.10.3; all Maven recipes in just invoke the wrapper.
 The default local JDK is Temurin 21, and CI runs Temurin 17 and 21.
 Java output targets release 17.
 CI verifies Flink 1.20 and runs the binary compatibility recipe only on JDK 17, and `baseline-capture` refuses any other JDK.
@@ -45,7 +45,7 @@ mise x -- just --list
 |---|---|
 | `just verify` | Formatting checks, Checkstyle, compilation, unit tests, integration tests, jar packaging, and Apache RAT |
 | `just format` | Spotless with Flink's AOSP Java formatting and import order |
-| `just verify-protobuf 4` | Clean verification with protobuf-java and protoc 4.37.0, the default |
+| `just verify-protobuf 4` | Clean verification with protobuf-java and protoc 4.37.1, the default |
 | `just verify-protobuf 3` | Clean verification with protobuf-java and protoc 3.25.9 |
 | `just verify-flink 1.20.6 3` | Clean Flink 1.20 verification with the `flink1` adapters and Protobuf 3 |
 | `just verify-flink 2.3.1 4` | Clean Flink 2.3 verification with Protobuf 4 |
