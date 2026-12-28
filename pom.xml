@@ -75,7 +75,7 @@ limitations under the License.
         <flink.XmxITCase>1024m</flink.XmxITCase>
         <!-- Release staging (ADR-0006). The parent's properties pin maven-gpg-plugin 1.4, which cannot read a key from the environment, and maven-source-plugin 3.2.1. -->
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
-        <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+        <maven-source-plugin.version>3.5.0</maven-source-plugin.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <versions-maven-plugin.version>2.26.0</versions-maven-plugin.version>
         <maven-help-plugin.version>3.6.0</maven-help-plugin.version>
