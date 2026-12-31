@@ -29,6 +29,7 @@ limitations under the License.
 - Release build on JDK 21 amended: 2026-11-10, [issue #214](https://github.com/flink-gcp/flink-datastream-protobuf/issues/214)
 - Retained checks of a release-shaped candidate amended: 2026-12-12, [issue #248](https://github.com/flink-gcp/flink-datastream-protobuf/issues/248)
 - Retained runtimes after a window move amended: 2026-12-12, [issue #252](https://github.com/flink-gcp/flink-datastream-protobuf/issues/252)
+- Window moved to Flink 2.3/2.4: 2026-12-31, [issue #272](https://github.com/flink-gcp/flink-datastream-protobuf/issues/272)
 - Current instructions: [Development](../development.md)
 
 ## Context
@@ -45,6 +46,8 @@ Flink 1.20 also does not infer native list element information from the probe's 
 
 Support the current and immediately previous Flink 2.x minors with one jar compiled against the older minor, plus Flink 1.20 LTS through a separate build from the same source tree.
 The initial supported 2.x range is 2.2/2.3, pinned to 2.2.1/2.3.0; LTS is pinned to 1.20.4.
+Since 2026-12-31 the supported range is 2.3/2.4, pinned to 2.3.1/2.4.0, and 1.1 is the last minor series that supports Flink 2.2.
+Flink 2.4 pins other SLF4J and Avro versions than 2.3 and 1.20, so a Maven profile selects them for the test and benchmark classpaths; neither is a dependency of the published library.
 Use JDK 17 and 21 for Flink 2.x, JDK 17 for 1.20, and Java release 17 for all output.
 Build both release lines on JDK 21, and run the retained compiled consumers against a JDK 21 build of each line on JDK 17, so that a jar built on the newer JDK runs on the oldest supported one.
 Java 11 is unsupported.

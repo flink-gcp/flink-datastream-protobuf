@@ -52,7 +52,7 @@ limitations under the License.
         <developerConnection>scm:git:git@github.com:flink-gcp/flink-datastream-protobuf.git</developerConnection>
     </scm>
     <properties>
-        <flink.version>2.2.2</flink.version>
+        <flink.version>2.3.1</flink.version>
         <flink.compat>flink2</flink.compat>
         <flink.compat.pattern>flink2</flink.compat.pattern>
         <flink.version.pattern>2\..+</flink.version.pattern>
@@ -63,6 +63,8 @@ limitations under the License.
         <protobuf-maven-plugin.version>5.1.13</protobuf-maven-plugin.version>
         <junit5.version>5.14.5</junit5.version>
         <assertj.version>3.27.7</assertj.version>
+        <!-- The SLF4J version of the selected Flink runtime; the flink-2.4 profile overrides it. -->
+        <slf4j.version>1.7.36</slf4j.version>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <maven.compiler.release>17</maven.compiler.release>
@@ -94,7 +96,7 @@ limitations under the License.
         <apache-rat-plugin.version>0.18</apache-rat-plugin.version>
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <!-- The exact toolchains each artifact line is released with (ADR-0003); move them with the 2.x floor and the flink1 profile. -->
-        <release.flink.floor>2.2.2</release.flink.floor>
+        <release.flink.floor>2.3.1</release.flink.floor>
         <release.flink.lts>1.20.6</release.flink.lts>
     </properties>
     <dependencyManagement>
@@ -110,7 +112,7 @@ limitations under the License.
         <dependency><groupId>org.apache.flink</groupId><artifactId>flink-statebackend-rocksdb</artifactId><version>${flink.version}</version><scope>test</scope></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
         <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><version>${assertj.version}</version><scope>test</scope></dependency>
-        <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-simple</artifactId><version>1.7.36</version><scope>test</scope></dependency>
+        <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-simple</artifactId><version>${slf4j.version}</version><scope>test</scope></dependency>
     </dependencies>
     <build>
         <pluginManagement>
@@ -186,6 +188,8 @@ limitations under the License.
                 <executions><execution><id>validate-flink-toolchain</id><goals><goal>enforce</goal></goals><configuration><rules>
                     <requireProperty><property>flink.compat</property><regex>${flink.compat.pattern}</regex><regexMessage>Use flink.compat=flink1 with the flink1 profile, or flink2 without that profile.</regexMessage></requireProperty>
                     <requireProperty><property>flink.version</property><regex>${flink.version.pattern}</regex><regexMessage>The Flink version must match the selected flink.compat source root.</regexMessage></requireProperty>
+                    <!-- A binding of another SLF4J major is ignored, which silently disables test logging. -->
+                    <requireSameVersions><dependencies><dependency>org.slf4j:slf4j-api</dependency><dependency>org.slf4j:slf4j-simple</dependency></dependencies></requireSameVersions>
                 </rules></configuration></execution></executions>
             </plugin>
             <plugin>
@@ -489,6 +493,10 @@ limitations under the License.
         </profile>
         <profile><id>flink1</id><activation><property><name>flink.compat</name><value>flink1</value></property></activation>
             <properties><flink.version>1.20.6</flink.version><flink.compat>flink1</flink.compat><flink.compat.pattern>flink1</flink.compat.pattern><flink.version.pattern>1\.20\..+</flink.version.pattern></properties>
+        </profile>
+        <!-- Versions that Flink 2.4 pins differently; follows the benchmarks profile to override its Avro version. -->
+        <profile><id>flink-2.4</id><activation><property><name>flink.version</name><value>2.4.0</value></property></activation>
+            <properties><slf4j.version>2.0.20</slf4j.version><benchmark.avro.version>1.11.5</benchmark.avro.version></properties>
         </profile>
         <profile><id>protobuf3</id><properties><protobuf.version>3.25.9</protobuf.version></properties></profile>
         <profile><id>protobuf4</id></profile>

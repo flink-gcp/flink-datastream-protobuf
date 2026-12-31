@@ -167,7 +167,7 @@ class BaselineToolTest {
 
     @Test
     void rejectsUnsupportedRuntimeCombinations() {
-        assertThat(BaselineTool.runtimes("flink2")).containsExactly("2.2.2", "2.3.1");
+        assertThat(BaselineTool.runtimes("flink2")).containsExactly("2.3.1", "2.4.0");
         assertThat(BaselineTool.runtimes("flink1")).containsExactly("1.20.6");
         assertThatThrownBy(() -> BaselineTool.runtimes("flink3"))
                 .hasMessageContaining("Unsupported");
@@ -177,7 +177,7 @@ class BaselineToolTest {
         assertThat(BaselineTool.expectedCases("1.20.6", "1"))
                 .hasSize(13)
                 .contains("legacy-entry-point");
-        assertThat(BaselineTool.expectedCases("2.2.2", "1"))
+        assertThat(BaselineTool.expectedCases("2.3.1", "1"))
                 .hasSize(12)
                 .doesNotContain("legacy-entry-point")
                 .noneMatch(name -> name.contains("/evolved/") || name.contains("/enum/"));
@@ -192,8 +192,8 @@ class BaselineToolTest {
                         "snapshot-dynamic",
                         "hashmap/dynamic/checkpoint",
                         "rocksdb/dynamic/savepoint");
-        assertThat(BaselineTool.expectedCases("2.2.2", "3")).hasSize(25);
-        assertThat(BaselineTool.expectedCases("2.2.2", "2"))
+        assertThat(BaselineTool.expectedCases("2.3.1", "3")).hasSize(25);
+        assertThat(BaselineTool.expectedCases("2.3.1", "2"))
                 .hasSize(20)
                 .doesNotContain("legacy-entry-point")
                 .contains(
@@ -248,9 +248,9 @@ class BaselineToolTest {
         // Complete bundles of each format pass; format 2 needs no DynamicMessage fixture.
         "2, '', ''",
         "3, '', ''",
-        "3, fixtures/2.2.2/snapshot-dynamic.properties, Missing snapshot fixture",
-        "3, fixtures/2.3.1/rocksdb/dynamic/checkpoint.zip, Missing state fixture",
-        "3, fixtures/2.2.2/hashmap/dynamic/savepoint.zip, Missing state fixture"
+        "3, fixtures/2.3.1/snapshot-dynamic.properties, Missing snapshot fixture",
+        "3, fixtures/2.4.0/rocksdb/dynamic/checkpoint.zip, Missing state fixture",
+        "3, fixtures/2.3.1/hashmap/dynamic/savepoint.zip, Missing state fixture"
     })
     void requiresEachFormatsFixtures(String format, String absent, String failure)
             throws Exception {
@@ -316,9 +316,9 @@ class BaselineToolTest {
 
     @ParameterizedTest
     @CsvSource({
-        // The current window keeps both minors of a bundle read with 2.2 and 2.3.
+        // A window of 2.2/2.3 keeps both minors of a bundle read with them.
         "2.2.1 2.3.0, 2.2.2 2.3.1, 2.2.1 2.3.0",
-        // A window move to 2.3/2.4 keeps the 2.3 patch that the bundle was read with.
+        // The move to the current 2.3/2.4 window keeps the 2.3 patch that the bundle was read with.
         "2.2.1 2.3.0, 2.3.1 2.4.0, 2.3.0",
         // A move past both minors, in one step or two, keeps none.
         "2.2.1 2.3.0, 2.4.0 2.5.0, ''",
@@ -335,9 +335,9 @@ class BaselineToolTest {
 
     @ParameterizedTest
     @CsvSource({
-        // The expected versions follow the current 2.2/2.3 window and 1.20 LTS of runtimes().
-        "flink2, 2.1.4 2.2.1, 2.2.1",
-        "flink2, 2.0.1 2.1.4, ''",
+        // The expected versions follow the current 2.3/2.4 window and 1.20 LTS of runtimes().
+        "flink2, 2.2.1 2.3.0, 2.3.0",
+        "flink2, 2.1.4 2.2.1, ''",
         "flink1, 1.20.4 1.20.5, 1.20.4 1.20.5"
     })
     void selectsOnlyTheRuntimesOfACheckedBundleThatTheWindowSupports(
@@ -350,13 +350,13 @@ class BaselineToolTest {
 
     @ParameterizedTest
     @CsvSource({
-        "2.1.4 2.2.1, false, 2.2.1, ''",
-        "2.1.4 2.2.1 2.3.0, false, '2.2.1 2.3.0', ''",
-        "2.0.1 2.1.4, true, '', ''",
-        "2.0.1 2.1.4, false, '', No Flink version that the bundle was read with is in the"
+        "2.2.1 2.3.0, false, 2.3.0, ''",
+        "2.2.1 2.3.0 2.4.0, false, '2.3.0 2.4.0', ''",
+        "2.1.4 2.2.1, true, '', ''",
+        "2.1.4 2.2.1, false, '', No Flink version that the bundle was read with is in the"
                 + " supported window",
-        "2.1.4 2.2.1, true, '', 'The bundle is declared outside the window, which still contains"
-                + " [2.2.1]'"
+        "2.2.1 2.3.0, true, '', 'The bundle is declared outside the window, which still contains"
+                + " [2.3.0]'"
     })
     void printsTheWindowRuntimesForTheRetainedChecks(
             String captured, boolean outsideWindow, String printed, String failure)
@@ -386,13 +386,13 @@ class BaselineToolTest {
 
     @Test
     void consumeRefusesAFlinkMinorThatHasLeftTheWindow() throws Exception {
-        Path bundle = complete("flink2", List.of("2.1.4", "2.2.1"), "3", "", Map.of(), false);
+        Path bundle = complete("flink2", List.of("2.2.1", "2.3.0"), "3", "", Map.of(), false);
         Path output = temporary.resolve("consume");
-        assertThatThrownBy(() -> consume(bundle, "library.jar", "2.1.4", output))
+        assertThatThrownBy(() -> consume(bundle, "library.jar", "2.2.1", output))
                 .hasMessageContaining("The Flink minor has left the supported window");
         // An earlier patch of a minor in the window passes the selection and reaches the
         // candidate check.
-        assertThatThrownBy(() -> consume(bundle, "manifest.properties", "2.2.1", output))
+        assertThatThrownBy(() -> consume(bundle, "manifest.properties", "2.3.0", output))
                 .hasMessageContaining("Missing candidate library jar");
         assertThat(output).doesNotExist();
     }

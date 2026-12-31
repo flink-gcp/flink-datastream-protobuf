@@ -51,7 +51,7 @@ REVIEW = "PUBLICATION-REVIEW.json"
 TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 TOOL = "io.github.flink.gcp.protobuf.BaselineTool"
 # The Flink versions and JDKs that each artifact line is read with, as BaselineTool accepts them.
-READERS = {"flink2": (("2.2.2", "2.3.1"), (17, 21)), "flink1": (("1.20.6",), (17,))}
+READERS = {"flink2": (("2.3.1", "2.4.0"), (17, 21)), "flink1": (("1.20.6",), (17,))}
 # Each control must fail with its BaselineTool message before creating output.
 NEGATIVE_CONTROLS = (
     ("negative-unsupported-flink", "flink2-pb3", "1.20.6", 17, "Unsupported Flink runtime",

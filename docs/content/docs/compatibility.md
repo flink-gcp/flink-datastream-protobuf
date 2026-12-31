@@ -56,6 +56,9 @@ Each release publishes two versions of `io.github.flink-gcp:flink-datastream-pro
 | `X.Y.Z` | The current and previous Flink 2.x minors |
 | `X.Y.Z-1.20` | Flink 1.20 LTS |
 
+The `1.0.x` and `1.1.x` releases support Flink 2.2 and 2.3; from `1.2.0`, releases support Flink 2.3 and 2.4.
+An application on Flink 2.2 stays on `1.1.x`.
+
 Choose the line that matches the application's Flink runtime and stay on it; each line's jar is compiled for its own runtime.
 Both lines share one artifactId, and Maven orders their versions alternately, `1.0.0 < 1.0.0-1.20 < 1.1.0 < 1.1.0-1.20`, so Maven Central and update tools report each release's `-1.20` build as the latest version.
 
@@ -194,7 +197,7 @@ Before deploying a dependency update, validate the actual old-writer/new-reader 
 4. Write another savepoint after processing with the updated application and verify restoration from that state too.
 
 For a validated compatible update, stop the old job with a savepoint and resume the updated job from it.
-See [Flink's savepoint operations](https://nightlies.apache.org/flink/flink-docs-release-2.2/docs/ops/state/savepoints/#stopping-a-job-with-savepoint).
+See [Flink's savepoint operations](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/ops/state/savepoints/#stopping-a-job-with-savepoint).
 An intermediate run without restoring state does not convert old state or make an incompatible schema compatible.
 If restoration is rejected, retain the old deployment or explicitly choose a documented migration or fresh-state/replay procedure.
 Starting fresh requires an explicit decision about rebuilding state and replaying input; the library has no state-migration step and provides no migration path for rejected schema changes.
