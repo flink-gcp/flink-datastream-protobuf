@@ -17,9 +17,8 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: org.junit.jupiter:junit-jupiter
         update-types: [version-update:semver-major]
-      # Match the SLF4J API major supplied by the supported Flink runtimes.
+      # Match the exact SLF4J API version of each supported Flink runtime; the requireSameVersions rule rejects any other.
       - dependency-name: org.slf4j:slf4j-simple
-        update-types: [version-update:semver-major]
       # Keep benchmark Avro on the exact flink-avro pin of the supported Flink runtimes.
       - dependency-name: org.apache.avro:*
       # Keep jackson-databind on the pinned Avro release's exact Jackson version; the benchmark convergence rule rejects any other.

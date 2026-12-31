@@ -98,7 +98,7 @@ A changed setting reaches those restored heap values from the next restore after
 
 ## Factory registration
 
-The example's [config.yaml]({{< param BookRepo >}}/blob/main/examples/datastream/config/config.yaml) contains ordinary [Flink pipeline configuration](https://nightlies.apache.org/flink/flink-docs-release-2.2/docs/deployment/config/#pipeline-serialization-config).
+The example's [config.yaml]({{< param BookRepo >}}/blob/main/examples/datastream/config/config.yaml) contains ordinary [Flink pipeline configuration](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/deployment/config/#pipeline-serialization-config).
 It holds the two options needed for this registration example; the library does not define a separate configuration-file format.
 Add these options to the Flink configuration used when constructing the job, or load a configuration directory explicitly as shown below.
 If `pipeline.serialization-config` already has entries for other types, add this entry to the existing list.
@@ -122,7 +122,7 @@ The `class` value is the factory, not `ProtobufTypeInformation`, `ProtobufTypeSe
 For example, the application's message is `io.github.flink.gcp.protobuf.examples.generated.Event`, but that name does not replace either class name in this superclass registration.
 The same registration covers supported generated classes in other Java packages, so a separate entry for each message is unnecessary.
 The library jar, generated application classes, and matching `protobuf-java` runtime must be available on the application's classpath; YAML does not install these dependencies.
-See Flink's [type information factory documentation](https://nightlies.apache.org/flink/flink-docs-release-2.2/docs/dev/datastream/fault-tolerance/serialization/types_serialization/#defining-type-information-using-a-factory) for the underlying mechanism.
+See Flink's [type information factory documentation](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/dev/datastream/fault-tolerance/serialization/types_serialization/#defining-type-information-using-a-factory) for the underlying mechanism.
 
 ### Load the configuration before constructing the job
 

@@ -5,7 +5,7 @@ Native Protocol Buffers type integration for the Apache Flink DataStream API.
 The repository implements native serialization, explicit TypeInformation, and superclass factory registration for generated messages, and descriptor-bound TypeInformation for DynamicMessage values.
 Versioned descriptor snapshots support serializer restoration for unchanged schemas and supported schema changes.
 MiniCluster tests verify checkpoint recovery and savepoint restoration with HashMap and RocksDB state backends, including restoration across supported schema changes.
-Maven Central publishes each release in two versions of `io.github.flink-gcp:flink-datastream-protobuf`: `1.1.0` for the current and previous Flink 2.x minors, and `1.1.0-1.20` for Flink 1.20 LTS.
+Maven Central publishes each release in two versions of `io.github.flink-gcp:flink-datastream-protobuf`: `1.1.0` for Flink 2.2 and 2.3, and `1.1.0-1.20` for Flink 1.20 LTS.
 
 ```xml
 <dependency>
@@ -15,7 +15,7 @@ Maven Central publishes each release in two versions of `io.github.flink-gcp:fli
 </dependency>
 ```
 
-A build of this source produces `io.github.flink-gcp:flink-datastream-protobuf:1.2.0-SNAPSHOT`.
+A build of this source produces `io.github.flink-gcp:flink-datastream-protobuf:1.2.0-SNAPSHOT` for Flink 2.3 and 2.4.
 Start with the [quickstart](https://flink-gcp.github.io/flink-datastream-protobuf/docs/quickstart/) to run the compiled application examples against the published library or a local build.
 It targets full-runtime generated Protobuf messages and DynamicMessage values with protobuf-java 4.x and 3.25.x.
 This source builds each artifact line with Protobuf 4.37.1, and CI runs that jar unchanged with protobuf-java/protoc 4.37.1 and 3.25.9.
@@ -27,8 +27,8 @@ The matrix covers the production serializer, type information, registration, nat
 
 | Flink runtime | Tested patch | Java | Release version |
 |---|---|---|---|
-| 2.2 | 2.2.2 (compile floor) | 17, 21 | `X.Y.Z` |
-| 2.3 | 2.3.1 (runtime ceiling) | 17, 21 | The same `X.Y.Z` jar |
+| 2.3 | 2.3.1 (compile floor) | 17, 21 | `X.Y.Z` |
+| 2.4 | 2.4.0 (runtime ceiling) | 17, 21 | The same `X.Y.Z` jar |
 | 1.20 LTS | 1.20.6 | 17 | `X.Y.Z-1.20`, compiled for 1.20 |
 
 Both version lines use `io.github.flink-gcp:flink-datastream-protobuf`, and Maven orders each release's `X.Y.Z-1.20` after its `X.Y.Z`; stay on the line that matches your Flink runtime, as the [compatibility guide](https://flink-gcp.github.io/flink-datastream-protobuf/docs/compatibility/#artifact-lines-and-version-order) describes for Dependabot and Renovate.
@@ -86,7 +86,7 @@ See [Development](docs/development.md) for the version matrix and the separate C
 - [Contributing](CONTRIBUTING.md) describes the pull request workflow.
 
 This library concerns Flink's internal DataStream serialization, including managed value state with stable scalar keys.
-For external Table/SQL Protobuf bytes, Apache Flink provides the separate [`flink-sql-protobuf` format](https://nightlies.apache.org/flink/flink-docs-release-2.3/docs/connectors/table/formats/protobuf/).
+For external Table/SQL Protobuf bytes, Apache Flink provides the separate [`flink-sql-protobuf` format](https://nightlies.apache.org/flink/flink-docs-release-2.4/docs/connectors/table/formats/protobuf/).
 
 ## License and provenance
 

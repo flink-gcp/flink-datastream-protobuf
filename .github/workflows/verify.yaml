@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 env:
-  FLINK_CEILING: '2.3.1'
+  FLINK_CEILING: '2.4.0'
 # Job and smoke limits follow docs/validation/ci-budget.md.
 jobs:
   build:
@@ -71,7 +71,7 @@ jobs:
           PROTOBUF: ${{ matrix.protobuf }}
         run: |
           case "$RUNTIME" in
-            floor) version=2.2.2 ;;
+            floor) version=2.3.1 ;;
             ceiling) version="$FLINK_CEILING" ;;
             lts) version=1.20.6 ;;
             *) exit 1 ;;
@@ -131,7 +131,7 @@ jobs:
           BENCHMARK_THRIFT_COMPILER: ${{ runner.temp }}/benchmark-tools/build/compiler/cpp/bin/thrift
         run: |
           case "$RUNTIME" in
-            floor) version=2.2.2 ;;
+            floor) version=2.3.1 ;;
             ceiling) version="$FLINK_CEILING" ;;
             lts) version=1.20.6 ;;
             *) exit 1 ;;
@@ -254,7 +254,7 @@ jobs:
         env:
           LINE: ${{ matrix.line }}
         run: |
-          if [[ "$LINE" == flink2 ]]; then versions='2.2.2 2.3.1'; else versions='1.20.6'; fi
+          if [[ "$LINE" == flink2 ]]; then versions='2.3.1 2.4.0'; else versions='1.20.6'; fi
           for version in $versions; do
             just baseline-read "$RUNNER_TEMP/baseline" "$version" "$RUNNER_TEMP/read-17-$version"
           done
@@ -266,7 +266,7 @@ jobs:
       - name: Read the same retained inputs on JDK 21
         if: matrix.line == 'flink2'
         run: |
-          for version in 2.2.2 2.3.1; do
+          for version in 2.3.1 2.4.0; do
             just baseline-read "$RUNNER_TEMP/baseline" "$version" "$RUNNER_TEMP/read-21-$version"
           done
       - name: Show failed development capture or reader logs

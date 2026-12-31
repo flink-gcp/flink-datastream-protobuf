@@ -48,8 +48,8 @@ mise x -- just --list
 | `just verify-protobuf 4` | Clean verification with protobuf-java and protoc 4.37.1, the default |
 | `just verify-protobuf 3` | Clean verification with protobuf-java and protoc 3.25.9 |
 | `just verify-flink 1.20.6 3` | Clean Flink 1.20 verification with the `flink1` adapters and Protobuf 3 |
-| `just verify-flink 2.3.1 4` | Clean Flink 2.3 verification with Protobuf 4 |
-| `just binary-compat flink2 2.3.1` | Build the 2.x jar at the POM's floor with Protobuf 4, then run it unchanged at the ceiling and with Protobuf 3 tests at the floor and ceiling |
+| `just verify-flink 2.4.0 4` | Clean Flink 2.4 verification with Protobuf 4 |
+| `just binary-compat flink2 2.4.0` | Build the 2.x jar at the POM's floor with Protobuf 4, then run it unchanged at the ceiling and with Protobuf 3 tests at the floor and ceiling |
 | `just binary-compat flink1` | Build the LTS jar with Protobuf 4, then run it unchanged with Protobuf 3 tests |
 | `just baseline-capture <line> <major> <output> [<published-version>]` | Capture a development bundle in a new external directory, or, from the release tag, a bundle that the published jar writes |
 | `just baseline-check <bundle>` | Check retained inventory and checksums without rebuilding |
@@ -91,7 +91,7 @@ mise x -- just --list
 Run the Flink 1.20, `binary-compat`, and `baseline-capture` rows on JDK 17, as the [toolchain](#toolchain) describes.
 Run a targeted class while iterating, for example `./mvnw -ntp -Dtest=UnregisteredTest test`.
 Run the full `just verify` for this single-module library before pushing build or Java changes.
-CI verifies both Protobuf profiles on Flink 2.2.2 and 2.3.1 with JDK 17/21, and Flink 1.20.6 with JDK 17.
+CI verifies both Protobuf profiles on Flink 2.3.1 and 2.4.0 with JDK 17/21, and Flink 1.20.6 with JDK 17.
 It also runs the binary compatibility recipe for each artifact line on JDK 17, and the release rehearsal on JDK 21, as the `Release` workflow builds.
 Lint runs `just test-scripts` with the workflow and Markdown checks.
 These lanes run for each PR, main push, manual verification, and weekly schedule.
@@ -379,7 +379,7 @@ mise x java@temurin-17 just -- just baseline-consume /tmp/baseline-<tag>/flink2-
 ```
 
 `baseline-consume` accepts only a Flink version that the bundle was read with, one of its `capture-<version>` directories, whose minor the supported window still contains; `baseline-window-runtimes` prints those versions.
-The v1.0.0 and v1.1.0 2.x bundles were read with 2.2.1 and 2.3.0.
+The v1.0.0 and v1.1.0 2.x bundles were read with 2.2.1 and 2.3.0; the window keeps only 2.3.0.
 
 `api-compat` first checks the bundle with the current tree's `BaselineTool`, so it does not execute code from the bundle.
 It reads the adapter line from the bundle manifest.
@@ -447,9 +447,9 @@ Use this sequence for a dependency update, including patch updates proposed by D
 | Runtime application `.proto` | Edit `src/test/runtime-app/proto/<variant>/runtime.proto`; preserve each variant's accepted or rejected relationship to its predecessor. Keep the `docs:start entry` and `docs:end entry` markers, which the documentation can render. Changing `original` or `changed` also changes their relationship to the schemas in retained bundles and requires an explicit baseline/test decision rather than silently overwriting saved schemas |
 | Snapshot-test `.proto` | Review `src/test/proto/snapshot.proto`, its imports, and the snapshot-format tests together; these schemas do not generate the runtime application |
 | Flink 2.x floor | Change the default `flink.version` and `release.flink.floor` in `pom.xml`, the example and benchmark `floor` versions and the development-bundle `versions` in `.github/workflows/verify.yaml`, `examples/datastream/pom.xml`, `docs/content/docs/quickstart.md`, the accepted version in `benchmarks.just`, the `flink2` runtimes in `BaselineTool` and its test, and the `flink2` readers in `scripts/baseline-release.py`; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
-| Flink 2.x ceiling | Change `FLINK_CEILING` in `.github/workflows/verify.yaml` (keep it as a two-space-indented `env` entry of the form `FLINK_CEILING: 'x.y.z'`, with single quotes and no trailing comment; the `Dependency submission` workflow parses it after merge, the [upstream release check](#upstream-release-check) parses it weekly and in its Lint test on PRs, and `just gce-benchmark-test` requires the `flink2` ceiling in `benchmarks.just` to equal it), the development-bundle `versions` in the same workflow, the accepted version in `benchmarks.just`, the `flink2` runtimes in `BaselineTool` and its test, and the `flink2` readers in `scripts/baseline-release.py`; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
+| Flink 2.x ceiling | Change `FLINK_CEILING` in `.github/workflows/verify.yaml` (keep it as a two-space-indented `env` entry of the form `FLINK_CEILING: 'x.y.z'`, with single quotes and no trailing comment; the `Dependency submission` workflow parses it after merge, the [upstream release check](#upstream-release-check) parses it weekly and in its Lint test on PRs, and `just gce-benchmark-test` requires the `flink2` ceiling in `benchmarks.just` to equal it), the development-bundle `versions` in the same workflow, the accepted version in `benchmarks.just`, the `flink2` runtimes in `BaselineTool` and its test, the `flink2` readers in `scripts/baseline-release.py`, and the activation `<value>` of the `flink-2.4` profile in `pom.xml` and `examples/datastream/pom.xml`, adding a second root profile for the earlier patch if a retained bundle was read with it, because activation matches one exact version; the build then checks `slf4j.version`, and the benchmark lanes check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
 | Flink 1.20 LTS | Change `flink.version` in the `flink1` profile and `release.flink.lts` in `pom.xml`, the example and benchmark `lts` versions and the development-bundle `versions` in `.github/workflows/verify.yaml`, `docs/content/docs/quickstart.md`, the accepted version in `benchmarks.just`, the `flink1` runtimes in `BaselineTool` and its test, and the `flink1` readers and negative controls in `scripts/baseline-release.py`; keep `flink.compat=flink1` on LTS commands; the benchmark lanes then check `benchmark.avro.version` and `benchmark.jackson.version` (see [Dependency updates](#dependency-updates)) |
-| Supported Flink minor window | Review and advance floor/ceiling together under ADR-0003; check adapters and CI lanes. Dependabot does not advance Flink major/minor versions automatically. The `flink2` runtimes in `BaselineTool` also move the window of the `Retained` jobs, which drop each retained bundle's versions from a minor that has left it; run `just baseline-window-runtimes` on each retained `flink2` bundle and review the kept versions. A bundle left with none fails its job until the same change adds `{tag: <tag>, bundle: <bundle>, outside-window: true}` to the `retained-baseline` matrix `include` in `.github/workflows/verify.yaml`, which keeps its API comparison |
+| Supported Flink minor window | Review and advance floor/ceiling together under ADR-0003; check adapters and CI lanes. Compare the new minor's SLF4J, Avro, and Jackson pins with the defaults; a minor that becomes the floor is no longer selected by `-Dflink.version`, so move its profile's values into the defaults and keep the earlier ones for Flink 1.20 in the `flink1` profile and in an equivalent profile of the example. Dependabot does not advance Flink major/minor versions automatically. The `flink2` runtimes in `BaselineTool` also move the window of the `Retained` jobs, which drop each retained bundle's versions from a minor that has left it; run `just baseline-window-runtimes` on each retained `flink2` bundle and review the kept versions. A bundle left with none fails its job until the same change adds `{tag: <tag>, bundle: <bundle>, outside-window: true}` to the `retained-baseline` matrix `include` in `.github/workflows/verify.yaml`, which keeps its API comparison |
 
 A Flink pin update leaves retained bundles on the versions that their capture read them with.
 The `Retained` Verify jobs take those versions from each bundle's capture results through `baseline-window-runtimes`, and `baseline-upgrade` and `baseline-consume` refuse any other version.
@@ -463,19 +463,19 @@ Dependabot leaves the example's `protobuf.integration.version` to the release pr
 When changing the development library version, update the example's `protobuf.integration.version` and the quickstart together.
 The launch-version test rejects runtime or development-coordinate drift before the commands reach users.
 
-From the repository root, run these checks with the updated pins; substitute the new ceiling for `2.3.1` when it changes:
+From the repository root, run these checks with the updated pins; substitute the new ceiling for `2.4.0` when it changes:
 
 ```sh
 (
   set -e
   for protobuf_major in 3 4; do
     mise x -- just verify-protobuf "$protobuf_major"
-    mise x -- just verify-flink 2.3.1 "$protobuf_major"
+    mise x -- just verify-flink 2.4.0 "$protobuf_major"
     mise x java@temurin-17 just -- just verify-protobuf "$protobuf_major"
-    mise x java@temurin-17 just -- just verify-flink 2.3.1 "$protobuf_major"
+    mise x java@temurin-17 just -- just verify-flink 2.4.0 "$protobuf_major"
     mise x java@temurin-17 just -- just verify-protobuf "$protobuf_major" -Dflink.compat=flink1
   done
-  mise x java@temurin-17 just -- just binary-compat flink2 2.3.1
+  mise x java@temurin-17 just -- just binary-compat flink2 2.4.0
   mise x java@temurin-17 just -- just binary-compat flink1
   mise x -- just lint
 )
@@ -894,13 +894,15 @@ A parent update that changes the managed japicmp version also needs the [API com
 JUnit major upgrades follow the supported Flink floor, using the same adoption condition as [connector issue #906](https://github.com/flink-gcp/flink-connector-gcp/issues/906).
 Check the upstream Apache Flink release's root POM (`flink-parent`) for this condition; this library inherits `flink-connector-parent` separately.
 Adopt JUnit 6 when the floor's upstream POM pins JUnit 6, then verify every supported runtime, including LTS.
-The current [floor POM (2.2.2)](https://github.com/apache/flink/blob/ad40e7e5bfb04eb9a8311bb528a2bb63272a5c13/pom.xml#L158) pins JUnit 5.11.4 and the [LTS POM (1.20.6)](https://github.com/apache/flink/blob/d0c1816e2f3c2b3f9de782e093e231d04409369a/pom.xml#L155) pins 5.10.1; this project maintains its own tested JUnit 5 minor/patch pin.
+The current [floor POM (2.3.1)](https://github.com/apache/flink/blob/ae887b4ee203565e859a7008a23dd4b86a6bbcfc/pom.xml#L158) pins JUnit 5.11.4 and the [LTS POM (1.20.6)](https://github.com/apache/flink/blob/d0c1816e2f3c2b3f9de782e093e231d04409369a/pom.xml#L155) pins 5.10.1; this project maintains its own tested JUnit 5 minor/patch pin.
 Dependabot ignores major updates to `org.junit:junit-bom` and the example's `org.junit.jupiter:junit-jupiter`, so recheck this condition whenever the supported Flink window changes.
 
-Keep `slf4j-simple` on the SLF4J API major used by the supported Flink runtimes.
-The current runtimes use SLF4J 1.7.36; upgrading only the binding to 2.x leaves the 1.7 API without a usable binding and disables test logging.
-The upstream pins are recorded in the [2.2.2](https://github.com/apache/flink/blob/ad40e7e5bfb04eb9a8311bb528a2bb63272a5c13/pom.xml#L136), [2.3.1](https://github.com/apache/flink/blob/ae887b4ee203565e859a7008a23dd4b86a6bbcfc/pom.xml#L136), and [1.20.6](https://github.com/apache/flink/blob/d0c1816e2f3c2b3f9de782e093e231d04409369a/pom.xml#L131) release POMs.
-Dependabot ignores binding major updates; revisit the rule when reviewing a change to Flink's logging dependencies.
+Keep `slf4j-simple` on the SLF4J version of the selected Flink runtime, because a binding of another major is ignored and silently disables test logging.
+Flink 1.20 and 2.3 use SLF4J 1.7.36, the `slf4j.version` default in both POMs, and Flink 2.4 uses 2.0.20, which the `flink-2.4` profile selects.
+That profile activates only on the exact `-Dflink.version` of its `<value>`, and the root build's `requireSameVersions` rule fails at `validate` when the binding and the API differ, for example after a pin moves without the profile.
+The example's build has no such rule; `DocumentationExamplesTest` requires its default and profile to match the root POM's.
+The upstream pins are recorded in the [2.3.1](https://github.com/apache/flink/blob/ae887b4ee203565e859a7008a23dd4b86a6bbcfc/pom.xml#L136), [2.4.0](https://github.com/apache/flink/blob/f8125e1ea085a43ad1c9ee0c3b02a98a9aa870d8/pom.xml#L136), and [1.20.6](https://github.com/apache/flink/blob/d0c1816e2f3c2b3f9de782e093e231d04409369a/pom.xml#L131) release POMs.
+Dependabot ignores every binding update, because the rule accepts only the exact API version; revisit both when reviewing a change to Flink's logging dependencies.
 
 Chill remains an optional comparison dependency with individually reviewed updates.
 Ordinary CI excludes its tagged tests, so run the comparison explicitly and inspect the resolved and loaded Kryo/Chill versions before accepting an update.
@@ -909,13 +911,13 @@ Keep historical measurements distinct from results for the new dependency versio
 Update `benchmark.thrift.version` together with `benchmark_thrift_version` and `benchmark_thrift_sha256` in `benchmarks.just`; both values enter the CI compiler cache identity.
 The same property pins `libthrift` and the required compiler version; updating only the Maven runtime pin makes benchmark initialization reject the older compiler.
 
-Keep `benchmark.avro.version` on the Avro version of every supported Flink runtime, so the Avro comparison measures the dependency graph that applications run with.
-Flink sets that version as `avro.version` in its root POM (`flink-parent`): the [2.2.2](https://github.com/apache/flink/blob/ad40e7e5bfb04eb9a8311bb528a2bb63272a5c13/pom.xml#L151), [2.3.1](https://github.com/apache/flink/blob/ae887b4ee203565e859a7008a23dd4b86a6bbcfc/pom.xml#L151), and [1.20.6](https://github.com/apache/flink/blob/d0c1816e2f3c2b3f9de782e093e231d04409369a/pom.xml#L149) release POMs pin Avro 1.11.4, and a patch release can move it (1.20.0 pinned 1.11.3).
-Keep `benchmark.jackson.version` on the exact Jackson version of the selected Avro release; Avro 1.11.4 imports [Jackson BOM 2.14.3](https://github.com/apache/avro/blob/6f119ef077e3a50382ba13164afecdf84408fc2f/lang/java/pom.xml#L41).
+Keep `benchmark.avro.version` on the Avro version of the selected Flink runtime, so the Avro comparison measures the dependency graph that applications run with.
+Flink sets that version as `avro.version` in its root POM (`flink-parent`): the [2.3.1](https://github.com/apache/flink/blob/ae887b4ee203565e859a7008a23dd4b86a6bbcfc/pom.xml#L151) and [1.20.6](https://github.com/apache/flink/blob/d0c1816e2f3c2b3f9de782e093e231d04409369a/pom.xml#L149) release POMs pin Avro 1.11.4, the default, the [2.4.0](https://github.com/apache/flink/blob/f8125e1ea085a43ad1c9ee0c3b02a98a9aa870d8/pom.xml#L154) release POM pins 1.11.5, which the `flink-2.4` profile selects, and a patch release can move it (1.20.0 pinned 1.11.3).
+Keep `benchmark.jackson.version` on the exact Jackson version of the selected Avro release; Avro 1.11.4 imports [Jackson BOM 2.14.3](https://github.com/apache/avro/blob/6f119ef077e3a50382ba13164afecdf84408fc2f/lang/java/pom.xml#L41), and Avro 1.11.5 imports [the same BOM](https://github.com/apache/avro/blob/257db287e4cf3f3831013780e709226d4aa188d9/lang/java/pom.xml#L41).
 The benchmark's direct dependencies override the versions `flink-avro` brings, so the `benchmarks` profile runs a `dependencyConvergence` rule on `org.apache.avro:avro` and `com.fasterxml.jackson.core`.
 A benchmark lane fails at `validate`, naming both dependency paths, when its Flink runtime brings another Avro or Jackson version, or when only `jackson-databind` moves; that pair would otherwise fail in Avro's schema parser with a `NoClassDefFoundError` for `StreamConstraintsException`.
 A lane sees a Flink patch update only after the floor, ceiling, or LTS row above moves that lane's version; a Dependabot PR that changes only `pom.xml` leaves the benchmark lanes on their previous runtime.
-The build has one `benchmark.avro.version`, so runtimes that pin different Avro versions need a per-runtime property before the rule can pass on every lane; Avro 1.12 also rejects the generated benchmark records until their package is trusted through `org.apache.avro.SERIALIZABLE_PACKAGES`.
+A runtime that pins another Avro version needs its own override in a profile like `flink-2.4`, declared after the `benchmarks` profile, whose default it replaces; Avro 1.12 also rejects the generated benchmark records until their package is trusted through `org.apache.avro.SERIALIZABLE_PACKAGES`.
 If a security fix requires a newer Jackson than Avro imports, override `jackson-core` together with `jackson-databind`, remove `com.fasterxml.jackson.core` from the rule's `includes` with a comment naming the advisory, and validate the Avro lanes explicitly with `just benchmark-check <version> <protobuf-major> <new-output>`.
 When updating `maven-enforcer-plugin`, confirm that a divergent `-Dbenchmark.avro.version` still fails `validate`, because a rule that stops matching passes on every lane.
 Dependabot ignores every `org.apache.avro:*` and `com.fasterxml.jackson.core:*` update, including patches, because the rule accepts only the exact versions Flink and Avro pin; revisit both ignore rules when that pin moves.
@@ -930,7 +932,7 @@ Review alerts even when no PR appears, and prepare an excluded upgrade manually 
 
 Alerts and security updates depend on the repository's dependency graph, which must stay enabled.
 GitHub's static `pom.xml` parsing records only direct dependencies and plugins, leaves versions set by profile properties (such as the `benchmarks` pins) unresolved, and omits transitive dependencies, so alerts cannot match them.
-The `Dependency submission` workflow therefore submits the resolved Maven graph from `main` on every push, weekly, and on demand, one snapshot each for the floor with Protobuf 3 and 4, the `FLINK_CEILING` runtime, the LTS runtime, and the `benchmarks` profile at the floor.
+The `Dependency submission` workflow therefore submits the resolved Maven graph from `main` on every push, weekly, and on demand, one snapshot each for the floor with Protobuf 3 and 4, the `FLINK_CEILING` runtime, the LTS runtime, and the `benchmarks` profile at the floor and at `FLINK_CEILING`.
 GitHub [prefers submitted data](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-graph-data) over static parsing for the same manifest, so the root `pom.xml` graph no longer lists build plugins: an advisory against a plugin raises no alert, and plugins other than `avro-maven-plugin` (held with `benchmark.avro.version`) stay current only through Dependabot version updates.
 Test-scoped dependencies, including the whole benchmark graph, are submitted with the development scope.
 The standalone example is not submitted, because it resolves the unpublished development library, and keeps its static entry.

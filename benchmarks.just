@@ -175,7 +175,7 @@ benchmark-arguments version major:
     fi
     case "$version" in
         1.20.6) adapter=flink1 ;;
-        2.2.2|2.3.1) adapter=flink2 ;;
+        2.3.1|2.4.0) adapter=flink2 ;;
         *) printf 'Unsupported benchmark Flink version: %s\n' "$version" >&2; exit 1 ;;
     esac
     args=(-Pbenchmarks "-Pprotobuf$major" "-Dflink.compat=$adapter" "-Dflink.version=$version" "-Dbenchmark.thrift.compiler={{benchmark_thrift}}")

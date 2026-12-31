@@ -120,7 +120,7 @@ public final class BaselineTool {
 
     static List<String> runtimes(String line) {
         return switch (line) {
-            case "flink2" -> List.of("2.2.2", "2.3.1");
+            case "flink2" -> List.of("2.3.1", "2.4.0");
             case "flink1" -> List.of("1.20.6");
             default -> throw new IllegalArgumentException("Unsupported artifact line");
         };

@@ -25,6 +25,7 @@ import javax.xml.xpath.XPathFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,6 +53,17 @@ class DocumentationExamplesTest {
                 .isEqualTo(version);
         assertThat(property(example, "/project/properties/flink.version")).isEqualTo(floor);
         assertThat(property(example, "/project/properties/protobuf.version")).isEqualTo(protobuf4);
+        // The example has no rule that rejects a binding of another SLF4J major.
+        String flink24 = "/project/profiles/profile[id='flink-2.4']";
+        for (String slf4j :
+                List.of(
+                        "/project/properties/slf4j.version",
+                        "/project/dependencies/dependency[artifactId='slf4j-simple']/version",
+                        flink24 + "/activation/property/name",
+                        flink24 + "/activation/property/value",
+                        flink24 + "/properties/slf4j.version")) {
+            assertThat(property(example, slf4j)).as(slf4j).isEqualTo(property(library, slf4j));
+        }
         assertThat(Files.readString(Path.of("docs/content/docs/quickstart.md")))
                 .contains(
                         "sets `protobuf.integration.version` to `" + version + "`",
