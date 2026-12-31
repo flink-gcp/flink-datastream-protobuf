@@ -150,10 +150,10 @@ The 2.x library is compiled at the floor even for a ceiling consumer; LTS uses i
 The library package step uses the normal dependency cache, then `install-file` installs its jar and POM into the isolated consumer repository.
 The package step skips its tests because the ordinary verification lane owns those; run `just verify` before pushing changes.
 Use a distinct external Maven repository for each adapter/Protobuf-major pair to avoid overwriting the shared development SNAPSHOT coordinates.
-With a fourth argument, a released `X.Y.Z` for Flink 2.x or `X.Y.Z-1.20` for Flink 1.20, the recipe builds and installs nothing: the consumer resolves that version into the given repository, which must be new or empty, and the recipe then compares the resolved jar and POM with the SHA-1 checksums on `repo1.maven.org`, so that neither a locally built jar nor a repository that Maven settings add can stand in for the published one.
+With a fourth argument, a released `X.Y.Z` for Flink 2.x or `X.Y.Z-1.20` for Flink 1.20, the recipe builds and installs no library: the consumer resolves that version into the given repository, which must be new or empty, and the recipe then compares the resolved jar and POM with the SHA-1 checksums on `repo1.maven.org`, so that neither a locally built jar nor a repository that Maven settings add can stand in for the published one.
 The recipe rejects a version of the other artifact line.
 The application generates its own messages, tests explicit and registered transport and scalar-keyed state updates, and launches each entrypoint from the packaged jar with Flink supplied separately.
-The recipe also executes all three documented Maven launch goals with the selected versions, so their classpaths and entrypoint configuration are exercised in CI.
+The recipe also executes every documented Maven launch goal with the selected versions, so each classpath and entrypoint configuration is exercised in CI.
 `DocumentationExamplesTest` checks that the example's default dependency versions and the quickstart's explicit version arguments match the root POM pins.
 Registration tests use separate JVMs and every native path disables generic types without module-opening flags.
 These checks run in every existing source-build CI matrix cell.
