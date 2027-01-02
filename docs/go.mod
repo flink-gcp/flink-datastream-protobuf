@@ -18,5 +18,5 @@ go 1.26.5
 
 require (
 	github.com/alex-shpak/hugo-book v0.14.0 // indirect
-	github.com/flink-gcp/flink-gcp-dev-tools/hugo v0.0.0-20261214074029-6ccabcaae1a2 // indirect
+	github.com/flink-gcp/flink-gcp-dev-tools/hugo v0.0.0-20270102042210-a54dbd39ccb3 // indirect
 )
