@@ -17,7 +17,7 @@ import 'benchmarks.just'
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-dev_tools_revision := "6ccabcaae1a292c108a943b544670b73bd02bbce"
+dev_tools_revision := "a54dbd39ccb3dd5757c921df6da70cc3c3ae980e"
 
 mvn := "./mvnw -ntp"
 
